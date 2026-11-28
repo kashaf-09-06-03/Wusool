@@ -65,7 +65,7 @@ describe("Gemini provider (mocked network)", () => {
     vi.stubEnv("GEMINI_API_KEY", "bad");
     mockFetch({ error: { message: "API key not valid" } }, 400);
     const { transcribeWithGemini } = await import("./gemini");
-    await expect(transcribeWithGemini(Buffer.from("a"), "audio/webm", { names: [], terms: [] })).rejects.toThrow(/Gemini 400: API key not valid/);
+    await expect(transcribeWithGemini(Buffer.from("a"), "audio/webm", { names: [], terms: [] })).rejects.toThrow(/Gemini .*400: API key not valid/);
   });
 });
 

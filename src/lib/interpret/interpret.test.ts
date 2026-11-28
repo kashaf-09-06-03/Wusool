@@ -280,3 +280,56 @@ Thank you for choosing`;
     expect(r.total).toBe(114000);
   });
 });
+
+describe("dish matching and corrections", () => {
+  const k: NarrativeContext = {
+    ...ctx,
+    expenses: [
+      {
+        id: "kolachi",
+        title: "Kolachi dinner",
+        kind: "receipt",
+        vendor: "Kolachi",
+        items: [
+          { id: "k7", name: "Malai boti" },
+          { id: "k11", name: "Kulfi" },
+          { id: "k13", name: "Kulfi" },
+          { id: "k14", name: "Beef bihari boti" },
+          { id: "k12", name: "Mutton chops" },
+        ],
+      },
+      { id: "careem", title: "Careem to Sea View", kind: "ride", items: [{ id: "c1", name: "Ride fare" }] },
+    ],
+  };
+  const items = (r: ReturnType<typeof interpretNarrative>, who: string) =>
+    r.facts.filter((f) => f.type === "item" && f.memberIds.includes(who)).map((f) => (f.type === "item" ? f.itemId : "")).sort();
+
+  it("gives a similar dish name only its best match", () => {
+    const r = interpretNarrative("Ayesha had the malai boti. Talha had the bihari boti.", k);
+    expect(items(r, "ayesha")).toEqual(["k7"]);
+    expect(items(r, "talha")).toEqual(["k14"]);
+  });
+
+  it("hands repeated dishes to different people", () => {
+    const r = interpretNarrative("Mariam had a kulfi. Hamza had the mutton chops and one kulfi.", k);
+    expect(items(r, "mariam")).toEqual(["k11"]);
+    expect(items(r, "hamza")).toEqual(["k12", "k13"]);
+  });
+
+  it("reads 'X paid …, not Y' as a payer change only", () => {
+    const r = interpretNarrative("Wait, Sara paid for the Careem, not Hamza!", k);
+    expect(r.facts).toContainEqual(expect.objectContaining({ type: "payer", expenseId: "careem", memberIds: ["sara"] }));
+    expect(r.facts.some((f) => f.type === "participants")).toBe(false);
+  });
+
+  it("includes the narrator in 'Sara and I shared'", () => {
+    const r = interpretNarrative("Sara and I shared the malai boti.", k);
+    expect(items(r, "sara")).toEqual(["k7"]);
+    expect(items(r, "ayesha")).toEqual(["k7"]);
+  });
+
+  it("reads the passive 'paid by'", () => {
+    const r = interpretNarrative("The Careem was paid by Sara.", k);
+    expect(r.facts).toContainEqual(expect.objectContaining({ type: "payer", expenseId: "careem", memberIds: ["sara"] }));
+  });
+});

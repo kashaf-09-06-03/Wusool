@@ -206,6 +206,38 @@ function matchExpenses(ctx: NarrativeContext, ts: string[], amount: Paisa | null
     .sort((a, b) => b.score - a.score);
 }
 
+/**
+ * Pick the receipt lines a consumption clause refers to. Each fragment ("beef bihari boti", "one kulfi")
+ * gets its single best-matching line, so "bihari boti" no longer also takes "malai boti". When several
+ * lines are the same dish (two kulfis), the first one nobody has claimed yet is used.
+ */
+function pickItems(objectText: string, e: NarrativeExpense, claims: Map<string, string>, whoKey: string): { id: string; name: string }[] {
+  const norm = (s: string) => tokens(s).filter((t) => !/^\d/.test(t)).map(singular).join(" ");
+  const frags = objectText.split(/\s*(?:,|&|\+|\band then\b|\band\b|\bplus\b|\baur\b)\s*/i).filter((f) => f.trim());
+  const out: { id: string; name: string }[] = [];
+  for (const frag of frags) {
+    const ft = tokens(frag).filter((t) => t.length >= 3 && !STOP.has(t)).map(singular);
+    if (!ft.length) continue;
+    const scored = e.items
+      .map((it) => {
+        const its = tokens(it.name).filter((t) => t.length >= 3 && !STOP.has(t) && !/^\d/.test(t));
+        const hits = its.filter((t) => ft.some((s) => wordMatch(s, t))).length;
+        return { it, hits, score: hits * 10 - (its.length - hits) };
+      })
+      .filter((x) => x.hits > 0);
+    if (!scored.length) continue;
+    const max = Math.max(...scored.map((x) => x.score));
+    const top = scored.filter((x) => x.score === max);
+    const picked =
+      new Set(top.map((x) => norm(x.it.name))).size === 1
+        ? [top.find((x) => { const c = claims.get(`${e.id}:${x.it.id}`); return !c || c === whoKey; }) ?? top[0]]
+        : top;
+    for (const x of picked) if (!out.some((o) => o.id === x.it.id)) out.push({ id: x.it.id, name: x.it.name });
+  }
+  for (const o of out) if (!claims.has(`${e.id}:${o.id}`)) claims.set(`${e.id}:${o.id}`, whoKey);
+  return out;
+}
+
 function titleFor(text: string, names: NameIndex, isRide: boolean): string {
   const ts = tokens(text);
   if (isRide) {
@@ -236,6 +268,7 @@ export function interpretNarrative(transcript: string, ctx: NarrativeContext): N
   const uncertain = new Set<string>();
   let lastSubject: string[] = [];
   let lastExpense: string | null = null;
+  const claims = new Map<string, string>();
 
   const text = normalizeAmounts(transcript)
     .replace(/\b(i|me),\s*([A-Za-z]+),/gi, (m, p, n) => (names.match(n) ? `${p}` : m)) // "I, Kashaf, had" → "I had"
@@ -288,7 +321,9 @@ export function interpretNarrative(transcript: string, ctx: NarrativeContext): N
     let usedSentence = false;
     let newExpenseInSentence: Extract<Fact, { type: "newExpense" }> | null = null;
     const clauseList = clauses(sentence, names, capitalised);
-    for (const clause of clauseList) {
+    for (const rawClause of clauseList) {
+      // "Sara paid for the Careem, not Hamza": drop the negated name so it isn't read as a rider.
+      const clause = rawClause.replace(/,?\s*\b(?:and\s+)?(?:not|instead of|rather than)\s+(?:by\s+)?([\p{L}']+)/giu, (m, w: string) => (names.match(w) ? "" : m));
       const cl = clause.toLowerCase();
       const ts = tokens(clause);
       const hits = names.find(clause);
@@ -318,9 +353,24 @@ export function interpretNarrative(transcript: string, ctx: NarrativeContext): N
       const head = cl.slice(0, Math.max(0, subjEnd));
       let weSubject = false;
       if (!subject.length && /\b(i|main|mein|maine)\b/.test(head) && ctx.narratorId) subject = [ctx.narratorId];
+      // "Sara and I shared…": the narrator is part of a named subject too.
+      if (subject.length && ctx.narratorId && !subject.includes(ctx.narratorId) && /\b(?:and|&|aur)\s+(?:i|me|myself)\b|\b(?:i|me)\s+(?:and|&|aur)\b/.test(head)) subject = [...subject, ctx.narratorId];
       if (!subject.length && /\b(we|hum|humne|us)\b/.test(head)) (subject = names.all()), (weSubject = true);
       if (!subject.length && /\b(each|everyone|everybody|sab)\b/.test(head)) (subject = names.all()), (weSubject = true);
       if (!subject.length && /\b(he|she|they)\b/.test(head) && lastSubject.length) subject = lastSubject;
+      // Passive: "the Careem was paid by Sara (for …)".
+      let byEnd = -1;
+      if (!subject.length && kind === "pay") {
+        const after = cl.slice(verbPos);
+        const by = after.match(/^\w+\s+by\s+/);
+        if (by) {
+          const from = verbPos + by[0].length;
+          const stop = cl.slice(from).search(/\b(for|with|between|among|amongst)\b/);
+          const to = stop >= 0 ? from + stop : cl.length;
+          const ids = names.find(clause, from, to).map((h) => h.id);
+          if (ids.length) (subject = [...new Set(ids)]), (byEnd = to);
+        }
+      }
 
       // Unknown capitalised names in subject position (not members, not places or items).
       const knownWords = new Set(ctx.expenses.flatMap((e) => tokens(`${e.title} ${e.vendor ?? ""} ${e.items.map((i) => i.name).join(" ")}`)));
@@ -339,7 +389,7 @@ export function interpretNarrative(transcript: string, ctx: NarrativeContext): N
       let list: string[] = [];
       const listLow: string[] = [];
       const opener = cl.match(/\b(for|with|between|among|amongst|ke liye|ke saath|ke sath)\b/);
-      if (opener?.index !== undefined && opener.index >= subjEnd) {
+      if (opener?.index !== undefined && opener.index >= Math.max(subjEnd, byEnd)) {
         const fragStart = opener.index + opener[0].length;
         const frag = cl.slice(fragStart);
         if (ALL.test(frag)) list = names.all();
@@ -379,7 +429,9 @@ export function interpretNarrative(transcript: string, ctx: NarrativeContext): N
       if (kind === "consume" && best && best.items.length && best.e.items.length > 1) {
         const who = list.length && /\b(shared|split)\b/.test(cl) ? [...new Set([...subject, ...list])] : subject.length ? subject : list;
         if (who.length) {
-          for (const it of best.items)
+          const objectText = clause.slice(verbPos >= 0 ? verbPos + verbWord.length : 0);
+          const chosen = pickItems(objectText, best.e, claims, [...who].sort().join(","));
+          for (const it of chosen.length ? chosen : best.items)
             facts.push({ type: "item", expenseId: best.e.id, itemId: it.id, memberIds: who, sentence, confidence: weSubject && !list.length ? "low" : conf, uncertainIds });
           if (clauseEqual) facts.push({ type: "split", expenseId: best.e.id, mode: "equal", sentence });
           lastSubject = subject.length ? subject : lastSubject;

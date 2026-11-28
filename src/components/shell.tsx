@@ -11,6 +11,7 @@ import { fetcher } from "@/lib/client/api";
 import { NavProvider, useNav } from "@/lib/client/nav";
 import { ToastProvider } from "@/lib/client/toast";
 import { IconButton } from "./ui";
+import { StudyBar } from "./study/StudyBar";
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
@@ -18,7 +19,10 @@ export function Providers({ children }: { children: ReactNode }) {
       <MotionConfig reducedMotion="user">
         <ToastProvider>
           <Suspense>
-            <NavProvider>{children}</NavProvider>
+            <NavProvider>
+              {children}
+              <StudyBar />
+            </NavProvider>
           </Suspense>
         </ToastProvider>
       </MotionConfig>

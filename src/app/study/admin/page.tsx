@@ -1,0 +1,87 @@
+import { adminSummary, checkAdmin } from "@/server/study";
+
+export const dynamic = "force-dynamic";
+export const metadata = { robots: { index: false } };
+
+/** Researcher view: /study/admin?key=STUDY_ADMIN_KEY */
+export default async function StudyAdmin({ searchParams }: { searchParams: Promise<{ key?: string }> }) {
+  const { key } = await searchParams;
+  try {
+    checkAdmin(key ?? null);
+  } catch (e) {
+    return <main className="p-6 font-sans">{e instanceof Error ? e.message : "Not allowed."}</main>;
+  }
+  const s = adminSummary();
+  const k = encodeURIComponent(key!);
+  const done = Object.values(s.groups).reduce((a, g) => a + g.completed, 0);
+  return (
+    <main className="mx-auto max-w-[900px] p-6 font-sans text-[14px]">
+      <h1 className="t-title">Wusool study · researcher view</h1>
+      <p className="mt-2">
+        {done} completed · {s.participants.filter((p) => !p.withdrawn).length} started. Assignment keeps the four groups level.
+      </p>
+      <table className="mt-4 border-collapse">
+        <thead>
+          <tr>
+            {["Group", "Order", "Started", "Completed"].map((h) => (
+              <th key={h} className="border px-3 py-1 text-left">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {Object.entries(s.groups).map(([g, v]) => (
+            <tr key={g}>
+              <td className="border px-3 py-1">{g}</td>
+              <td className="border px-3 py-1">{{ G1: "Wusool A → Manual B", G2: "Wusool B → Manual A", G3: "Manual A → Wusool B", G4: "Manual B → Wusool A" }[g]}</td>
+              <td className="border px-3 py-1">{v.started}</td>
+              <td className="border px-3 py-1">{v.completed}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-4 space-x-4">
+        <a className="text-blue underline" href={`/api/study/export?key=${k}&what=conditions`}>Download scored results (one row per person × part)</a>
+        <a className="text-blue underline" href={`/api/study/export?key=${k}&what=participants`}>Background & final answers</a>
+        <a className="text-blue underline" href={`/api/study/export?key=${k}&what=events`}>Event log</a>
+      </p>
+      <h2 className="t-h3 mt-6">Participants</h2>
+      <table className="mt-2 w-full border-collapse">
+        <thead>
+          <tr>
+            {["Code", "Group", "Started", "Last seen", "Progress", "Status"].map((h) => (
+              <th key={h} className="border px-2 py-1 text-left">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {s.participants.map((p) => (
+            <tr key={p.code}>
+              <td className="border px-2 py-1">{p.code}</td>
+              <td className="border px-2 py-1">{p.group}</td>
+              <td className="border px-2 py-1">{p.started.slice(0, 16).replace("T", " ")}</td>
+              <td className="border px-2 py-1">{p.lastSeen.slice(0, 16).replace("T", " ")}</td>
+              <td className="border px-2 py-1">{p.stages}</td>
+              <td className="border px-2 py-1">{p.withdrawn ? "withdrawn" : p.finished ? "done" : "in progress"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {s.contacts.length > 0 && (
+        <>
+          <h2 className="t-h3 mt-6">Follow-up volunteers</h2>
+          <ul className="mt-2">
+            {s.contacts.map((c) => (
+              <li key={c.code}>
+                {c.code}: {c.contact}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </main>
+  );
+}

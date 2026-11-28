@@ -18,7 +18,10 @@ async function worker(): Promise<Worker> {
     const cachePath = path.join(DATA_DIR, "tessdata");
     fs.mkdirSync(cachePath, { recursive: true });
     g.__wusoolOcr = (async () => {
-      const w = await createWorker("eng", 1, { cachePath });
+      // Prefer the model bundled from npm (@tesseract.js-data/eng), so a deployed server never depends on the CDN.
+      const bundled = path.join(process.cwd(), "node_modules", "@tesseract.js-data", "eng", "4.0.0_best_int");
+      const langPath = fs.existsSync(path.join(bundled, "eng.traineddata.gz")) ? bundled : undefined;
+      const w = await createWorker("eng", 1, { cachePath, ...(langPath ? { langPath } : {}) });
       await w.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_COLUMN, preserve_interword_spaces: "1" });
       return w;
     })();

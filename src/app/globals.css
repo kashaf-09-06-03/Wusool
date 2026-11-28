@@ -257,3 +257,8 @@ html[data-enter="tab-left"] main > :not(nav) { animation: vt-tab-in-left 420ms v
 
 /* Low-confidence transcript words: pink wavy underline (shape + colour, WCAG 1.4.1) */
 .unsure-word { color: var(--color-pink-text); text-decoration: underline wavy var(--color-pink); text-underline-offset: 4px; cursor: pointer; }
+
+/* Study: NASA-TLX scales start without a thumb so no default position anchors the answer. */
+input.tlx { accent-color: var(--color-ink); }
+input.tlx.untouched::-webkit-slider-thumb { opacity: 0; }
+input.tlx.untouched::-moz-range-thumb { opacity: 0; }
