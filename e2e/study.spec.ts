@@ -29,8 +29,14 @@ async function answerAllScales(page: Page) {
 }
 
 async function manualPart(page: Page, scen: "A" | "B") {
-  await expect(page.getByRole("heading", { name: /the way you normally would/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /by hand/ })).toBeVisible();
   await page.getByRole("button", { name: "Start" }).click();
+  await page.getByRole("tab", { name: "Calculator" }).click();
+  for (const k of ["1", "2", "times", "3", "equals"]) await page.getByRole("button", { name: k, exact: true }).click();
+  await expect(page.getByText("12×3 =")).toBeVisible();
+  await page.getByRole("tab", { name: "Notes" }).click();
+  await expect(page.getByLabel("Notes")).toHaveValue(/Grand|Subtotal/);
+  await page.getByRole("tab", { name: "Answer" }).click();
   const fill = async (rows: Record<string, number>) => {
     const entries = Object.entries(rows);
     while ((await page.getByLabel(/Payment \d+: amount/).count()) < entries.length) await page.getByRole("button", { name: "Add a payment" }).click();
@@ -61,12 +67,11 @@ async function wusoolPart(page: Page, scen: "A" | "B") {
   await page.getByRole("button", { name: /Add Outing/ }).click();
   await page.getByRole("button", { name: "Continue to invite" }).click();
   await expect(page.getByText("Get everyone in.")).toBeVisible();
-  for (const n of FRIENDS[scen]) {
-    await page.getByRole("button", { name: "Add manually" }).click();
-    await page.getByLabel("Name").fill(n);
-    await page.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(page.getByText(n).first()).toBeVisible();
-  }
+  await page.getByRole("button", { name: "Open the study panel" }).click();
+  await page.getByLabel("Study panel").getByRole("button", { name: "Add all 5" }).click();
+  await expect(page.getByLabel("Study panel").getByRole("button", { name: "Added" })).toBeVisible();
+  await page.getByLabel("Close the study panel").click();
+  for (const n of FRIENDS[scen]) await expect(page.getByText(n).first()).toBeVisible();
   await page.getByRole("button", { name: /Go to outing/ }).click();
   await page.getByRole("button", { name: "Add expense" }).click();
   await expect(page.getByText("What do you have?")).toBeVisible();
@@ -114,7 +119,7 @@ async function wusoolPart(page: Page, scen: "A" | "B") {
   await page.getByRole("button", { name: new RegExp(`${req} pays you`) }).click();
   await page.getByRole("button", { name: "Wusool", exact: true }).click();
   await page.getByRole("button", { name: "Send request" }).click();
-  await expect(page.getByText("Request sent").first()).toBeVisible();
+  await expect(page.getByText("Request sent", { exact: true }).first()).toBeVisible();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: new RegExp(`${maaf} pays you`) }).click();
   await page.getByRole("button", { name: /^Maaf/ }).first().click();
@@ -133,9 +138,10 @@ for (let run = 0; run < RUNS; run++)
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     await page.goto("/study?src=e2e");
+    await page.getByRole("button", { name: "Sounds good" }).click();
     await page.getByLabel("I am 18 or older.").check();
-    await page.getByLabel(/agree to take part/).check();
-    await page.getByRole("button", { name: "Start" }).click();
+    await page.getByLabel(/happy to take part/).check();
+    await page.getByRole("button", { name: "Let’s start" }).click();
 
     await expect(page.getByRole("heading", { name: "A bit about you" })).toBeVisible();
     for (const t of ["21–23", "Undergraduate", "Weekly or more", "Phone calculator", "WhatsApp group", "Tried it", "Sometimes"]) await page.getByText(t, { exact: true }).click();

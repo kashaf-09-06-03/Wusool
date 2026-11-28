@@ -225,3 +225,23 @@ export const GROUPS = {
 } as const satisfies Record<string, readonly { cond: "wusool" | "manual"; scen: ScenarioId }[]>;
 export type GroupId = keyof typeof GROUPS;
 export type Condition = "wusool" | "manual";
+
+/** The receipts typed out, as the starting text of the notes pad in the by-hand part. */
+export function receiptText(id: ScenarioId): string {
+  const s = SCENARIOS[id];
+  const R = (p: number) => (p / 100).toLocaleString("en-US");
+  const out: string[] = [];
+  for (const e of s.expenses(s.ridePayerBefore)) {
+    if (e.id === "parking") continue;
+    out.push(`${e.title.toUpperCase()}`);
+    for (const it of e.items) out.push(`  ${it.quantity && it.quantity > 1 ? `${it.quantity} x ` : ""}${it.name}  ${R(it.lineTotal)}`);
+    const sub = e.items.reduce((a, it) => a + it.lineTotal, 0);
+    if (e.charges.length) {
+      out.push(`  Subtotal  ${R(sub)}`);
+      for (const c of e.charges) out.push(`  ${c.label.replace(/ \(as printed, sample\)/, "")}  ${R(c.amount)}`);
+    }
+    out.push(`  Total  ${R(e.declaredTotal ?? sub)}`, "");
+  }
+  out.push("PARKING (no receipt)  200", "", "My working:", "");
+  return out.join("\n");
+}

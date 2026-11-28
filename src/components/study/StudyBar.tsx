@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import useSWR, { mutate as globalMutate } from "swr";
 import clsx from "clsx";
-import { Check, Paperclip, X } from "lucide-react";
+import { Check, Paperclip, UserPlus, X } from "lucide-react";
 import { Button } from "@/components/ui";
 import { SCENARIOS } from "@/lib/study";
 import { LateMessage, ScenarioCard, setStudyLogPos, studyLog, studyPost, useVisibilityLog, type StudyState } from "./kit";
@@ -52,6 +52,7 @@ export function StudyBar() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [attached, setAttached] = useState<Record<string, "busy" | "done" | "error">>({});
+  const [friends, setFriends] = useState<"idle" | "busy" | "done" | "error">("idle");
   const [t6, setT6] = useState<{ requested: boolean; maaf: boolean } | null>(null);
   const shownRef = useRef(false);
   const cond = data?.conditions?.find((c) => c.pos === cur?.pos);
@@ -124,6 +125,25 @@ export function StudyBar() {
     }
   };
 
+  const addFriends = async () => {
+    if (!outingId) return;
+    setFriends("busy");
+    try {
+      const view = await (await fetch(`/api/outings/${outingId}`, { credentials: "same-origin" })).json();
+      const have = new Set<string>((view.members ?? []).map((m: { name: string }) => m.name.trim().split(/\s+/)[0].toLowerCase()));
+      for (const m of s.members) {
+        if (m.id === s.you || have.has(m.name.toLowerCase())) continue;
+        await fetch(`/api/outings/${outingId}/members`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: m.name, force: true }) });
+      }
+      setFriends("done");
+      studyLog("add_friends");
+      await globalMutate(() => true);
+      router.refresh();
+    } catch {
+      setFriends("error");
+    }
+  };
+
   const tab = (
     <button
       type="button"
@@ -168,6 +188,20 @@ export function StudyBar() {
                   </div>
                 )}
                 <div className="mt-4 rounded-[18px] bg-blue-tint p-3">
+                  <p className="t-label text-[14px]">Add your friends</p>
+                  {outingId ? (
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <span className="t-body-s">{s.members.filter((m) => m.id !== s.you).map((m) => m.name).join(", ")}</span>
+                      <Button size="S" variant={friends === "done" ? "outline" : "primary"} loading={friends === "busy"} disabled={friends === "done"} icon={friends === "done" ? <Check size={14} /> : <UserPlus size={14} />} onClick={addFriends}>
+                        {friends === "done" ? "Added" : friends === "error" ? "Retry" : "Add all 5"}
+                      </Button>
+                    </div>
+                  ) : (
+                    <p className="t-caption mt-1 text-ink-2">Create the outing first (Home → Add Outing), then come back here.</p>
+                  )}
+                  <p className="t-caption mt-2 text-ink-2">In real life they’d join from your invite link. You can also add them yourself with “Add manually”.</p>
+                </div>
+                <div className="mt-3 rounded-[18px] bg-blue-tint p-3">
                   <p className="t-label text-[14px]">Attach the receipts</p>
                   {outingId ? (
                     <ul className="mt-2 space-y-1.5">

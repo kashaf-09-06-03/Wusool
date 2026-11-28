@@ -765,6 +765,8 @@ export async function applyCorrection(outingId: string, user: User, text: string
   const changes = tx(() => applyFacts(outingId, result.facts, { fromUser: true, actorMemberId: me.id }));
   if (changes.length) {
     for (const f of result.facts) if ("expenseId" in f && f.expenseId) run("UPDATE expenses SET confirmed = 1 WHERE id = ?", f.expenseId);
+    // A correction that names the payer answers any open "Who paid?" question for that expense.
+    for (const f of result.facts) if (f.type === "payer" && f.memberIds.length) run("UPDATE questions SET status = 'answered', answer = '\"resolved\"' WHERE qkey = ? AND status != 'answered'", `payer:${f.expenseId}`);
     tx(() => validateDraft(outingId));
     bumpDraft(outingId);
     logActivity(outingId, me.id, "correction", `${me.name} corrected: “${text.slice(0, 120)}”`);

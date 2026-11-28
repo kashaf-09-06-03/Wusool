@@ -576,6 +576,8 @@ export function conditionRows() {
         corrections_sent: mut.filter((a) => /\/correction/.test(a.u)).length,
         questions_answered: mut.filter((a) => /\/questions\//.test(a.u)).length,
         card_opens: ev.filter((e) => e.type === "card_open").length,
+        calc_uses: ev.filter((e) => e.type === "calc").length,
+        notes: c.cond === "manual" ? (J<{ note?: string }>(c.answer)?.note ?? "") : "",
         open_hardest: q.open?.hardest ?? "",
         open_unsure: q.open?.unsure ?? "",
       });
@@ -623,8 +625,11 @@ export function adminSummary() {
   const ps = all<Participant>("SELECT * FROM study_participants ORDER BY created_at DESC");
   const groups: Record<string, { started: number; completed: number }> = { G1: { started: 0, completed: 0 }, G2: { started: 0, completed: 0 }, G3: { started: 0, completed: 0 }, G4: { started: 0, completed: 0 } };
   for (const p of ps) if (!p.withdrawn_at) (groups[p.grp].started++, p.finished_at && groups[p.grp].completed++);
+  const mins = ps.filter((p) => p.finished_at && !p.withdrawn_at).map((p) => (Date.parse(p.finished_at!) - Date.parse(p.created_at)) / 60000).sort((a, b) => a - b);
+  const median = mins.length ? Math.round(mins.length % 2 ? mins[(mins.length - 1) / 2] : (mins[mins.length / 2 - 1] + mins[mins.length / 2]) / 2) : null;
   return {
     groups,
+    medianMinutes: median,
     contacts: all<{ code: string; contact: string }>("SELECT p.code, c.contact FROM study_contacts c JOIN study_participants p ON p.id = c.participant_id ORDER BY p.created_at"),
     participants: ps.map((p) => ({
       code: p.code,

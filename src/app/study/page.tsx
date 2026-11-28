@@ -7,7 +7,8 @@ import { Button, Notice } from "@/components/ui";
 import { Choice, LateMessage, Likert, nameOf, ScenarioCard, setStudyLogPos, studyLog, studyPost, TextArea, TlxScale, TransferEditor, useVisibilityLog, type StudyCondition, type StudyState } from "@/components/study/kit";
 import { ExplainForm } from "@/components/study/explain";
 import { RATINGS_BOTH, RATINGS_WUSOOL, SUS, TLX, UEQS } from "@/components/study/instruments";
-import { SCENARIOS, type ScenarioId } from "@/lib/study";
+import { receiptText, SCENARIOS, type ScenarioId } from "@/lib/study";
+import { Calculator } from "@/components/study/tools";
 
 const fetchState = (u: string) => fetch(u, { credentials: "same-origin", cache: "no-store" }).then((r) => r.json() as Promise<StudyState>);
 
@@ -67,32 +68,82 @@ export default function StudyPage() {
 
 // ---------------------------------------------------------------------------
 function Consent({ set, withdrawn }: { set: (s: StudyState) => void; withdrawn: boolean }) {
+  const [screen, setScreen] = useState<"hello" | "check">("hello");
   const [adult, setAdult] = useState(false);
   const [agree, setAgree] = useState(false);
+  const [more, setMore] = useState(false);
   const { act, busy, err } = useAct(set);
   const source = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("src") : null;
+
+  if (screen === "hello")
+    return (
+      <Frame>
+        <p className="t-label text-pink-text">Hey! 👋</p>
+        <h1 className="t-title mt-1">Help us test a bill-splitting app</h1>
+        <p className="t-body mt-3 text-ink-2">You’ll settle two pretend dinners with friends: once with our app, Wusool, and once by hand. Then you tell us what it was like.</p>
+        {withdrawn && <Notice className="mt-4">Your earlier answers were deleted. You can start again if you like.</Notice>}
+        <div className="mt-5 grid gap-2.5">
+          {[
+            ["⏱", "About 25–35 minutes", "In one go, with breaks between parts if you need. A phone or a laptop both work."],
+            ["🧾", "It’s all pretend", "Made-up receipts and names. No money, nothing gets sent."],
+            ["🙌", "No wrong answers", "We’re testing the app, not you. Getting stuck is useful for us."],
+          ].map(([icon, title, sub]) => (
+            <div key={title} className="flex items-start gap-3 rounded-[18px] bg-paper-warm p-3.5">
+              <span className="text-[22px] leading-none">{icon}</span>
+              <span>
+                <span className="t-label block">{title}</span>
+                <span className="t-body-s text-ink-2">{sub}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+        <p className="t-label mt-6">What you’ll do</p>
+        <ol className="mt-2 space-y-1.5">
+          {["A few quick questions about you", "Settle a dinner with Wusool", "Settle another one by hand, with a calculator and notes built in", "Short questions after each, then you’re done"].map((t, i) => (
+            <li key={t} className="t-body-s flex items-center gap-2.5">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-[12px] font-semibold text-white">{i + 1}</span>
+              {t}
+            </li>
+          ))}
+        </ol>
+        <p className="t-caption mt-2 text-ink-2">The two dinners may come in either order.</p>
+        <div className="mt-7">
+          <Button full onClick={() => (setScreen("check"), window.scrollTo({ top: 0 }))}>
+            Sounds good
+          </Button>
+        </div>
+        <p className="t-caption mt-4 text-center text-ink-2">An HCI course project by Rejaa Ahmed and Kashaf Saleem, IBA Karachi</p>
+      </Frame>
+    );
+
   return (
-    <Frame step={0}>
-      <h1 className="t-title">Help us test a new way to split bills</h1>
-      {withdrawn && <Notice className="mt-4">Your earlier answers were deleted. You can start again if you like.</Notice>}
-      <p className="t-body mt-4">
-        We’re two HCI students at IBA Karachi comparing two ways of settling a group outing: <b>Wusool</b>, an app prototype, and <b>the way you’d normally do it</b> (calculator, notes, WhatsApp). We’re testing the designs, not you. There are no wrong answers.
-      </p>
-      <ul className="t-body-s mt-4 space-y-2 rounded-[18px] bg-paper-warm p-4">
-        <li>⏱ About <b>30–35 minutes</b>, in one sitting. A laptop or a phone both work.</li>
-        <li>🧾 You’ll settle two made-up outings, one each way, then answer short questions after each.</li>
-        <li>🧮 Keep a calculator or notes app handy for the “your usual way” part.</li>
-        <li>🔒 Everything is synthetic: no real money, no real phone numbers, nothing is sent to anyone.</li>
-        <li>📊 We record your answers, how long each step takes and which screens you use. No name is needed; you get a participant code.</li>
-        <li>↩️ Taking part is voluntary. You can stop at any time, and the “Withdraw” link at the bottom deletes everything you’ve entered.</li>
-        <li>📝 Results are used only for our course project and report. Quotes appear without names.</li>
+    <Frame>
+      <button type="button" className="t-label text-blue" onClick={() => setScreen("hello")}>
+        ← Back
+      </button>
+      <h1 className="t-title mt-2">Quick check before we start</h1>
+      <ul className="t-body mt-4 space-y-3">
+        <li>🔒 Your answers are saved under a code like P012, not your name.</li>
+        <li>📊 While you use the app we note how long things take and which screens you tap.</li>
+        <li>↩️ You can stop whenever you want, and delete your answers with one tap.</li>
       </ul>
-      <div className="mt-5 space-y-3">
-        <label className="flex items-start gap-3 t-body-s">
+      <button type="button" className="t-body-s mt-4 text-blue underline" onClick={() => setMore((v) => !v)} aria-expanded={more}>
+        {more ? "Hide the details" : "More details"}
+      </button>
+      {more && (
+        <ul className="t-body-s mt-2 space-y-1.5 rounded-[16px] bg-paper-warm p-4 text-ink-2">
+          <li>Taking part is voluntary. There’s a “Withdraw and delete my answers” link at the bottom of every page.</li>
+          <li>We record your questionnaire answers, the amounts you enter, the story you tell the app, timings, screen views and time spent in other apps (for example a calculator).</li>
+          <li>No real names, phone numbers or bank details are needed or used. If you leave a contact for a follow-up chat, it’s stored separately and deleted after the project.</li>
+          <li>Results are used only for our course project and its report. Quotes appear without names.</li>
+        </ul>
+      )}
+      <div className="mt-6 space-y-3 rounded-[18px] p-1">
+        <label className="t-body flex items-start gap-3">
           <input type="checkbox" className="mt-1 h-5 w-5" checked={adult} onChange={(e) => setAdult(e.target.checked)} /> I am 18 or older.
         </label>
-        <label className="flex items-start gap-3 t-body-s">
-          <input type="checkbox" className="mt-1 h-5 w-5" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> I’ve read the above and agree to take part.
+        <label className="t-body flex items-start gap-3">
+          <input type="checkbox" className="mt-1 h-5 w-5" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> I’m happy to take part.
         </label>
       </div>
       {err && <p className="mt-3 text-pink-text">{err}</p>}
@@ -105,10 +156,9 @@ function Consent({ set, withdrawn }: { set: (s: StudyState) => void; withdrawn: 
             act({ action: "start", adult, agree, source, device: { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio, touch: "ontouchstart" in window || navigator.maxTouchPoints > 0, ua: navigator.userAgent.slice(0, 300), lang: navigator.language } })
           }
         >
-          Start
+          Let’s start
         </Button>
       </div>
-      <p className="t-caption mt-4 text-ink-2">Questions? Contact the researchers, Rejaa Ahmed and Kashaf Saleem.</p>
     </Frame>
   );
 }
@@ -184,8 +234,8 @@ function WusoolIntro({ c, set, step }: { c: StudyCondition; set: (s: StudyState)
           <div className="mt-4 rounded-[18px] bg-blue-tint p-4">
             <p className="t-label">How Wusool works (30-second read)</p>
             <ol className="t-body-s mt-2 list-decimal space-y-1 pl-5">
-              <li>Make an outing and add your 5 friends (use <b>Add manually</b> with just their first names).</li>
-              <li>Add the 2 receipts and the ride screenshot. The <b>Study</b> tab on the right edge of the screen has an <b>Attach</b> button for each, so you don’t need to save images. Add the parking too.</li>
+              <li>Make an outing. To add your 5 friends, use <b>Add all 5</b> in the <b>Study</b> tab on the right edge of the screen.</li>
+              <li>Add the 2 receipts and the ride screenshot. The Study tab has an <b>Attach</b> button for each, so you don’t need to save images. Add the parking too.</li>
               <li>Tell Wusool what happened in your own words (type or speak). Don’t copy the card word for word; say it the way you’d tell a friend.</li>
               <li>Check <b>What Wusool understood</b>, fix anything that’s wrong, choose how to split, then publish.</li>
             </ol>
@@ -212,26 +262,135 @@ function WusoolIntro({ c, set, step }: { c: StudyCondition; set: (s: StudyState)
 type Row = { from: string; to: string; amount: string };
 const toRows = (t?: { from: string; to: string; amount: number }[]) => (t?.length ? t.map((x) => ({ from: x.from, to: x.to, amount: String(x.amount) })) : [{ from: "", to: "", amount: "" }]);
 
+/** Notes and calculator history survive reloads (per browser, per part). */
+function useStored<T>(key: string, init: () => T): [T, (v: T) => void] {
+  const [v, setV] = useState<T>(() => {
+    try {
+      const raw = sessionStorage.getItem(key);
+      if (raw) return JSON.parse(raw) as T;
+    } catch {}
+    return init();
+  });
+  const set = (x: T) => {
+    setV(x);
+    try {
+      sessionStorage.setItem(key, JSON.stringify(x));
+    } catch {}
+  };
+  return [v, set];
+}
+
+type ToolTab = "scenario" | "calc" | "notes" | "answer";
+
+function ByHandTools({ c, tab, setTab, answerSlot }: { c: StudyCondition; tab: ToolTab; setTab: (t: ToolTab) => void; answerSlot: React.ReactNode }) {
+  const [notes, setNotes] = useStored(`wusool-notes-${c.pos}`, () => receiptText(c.scen));
+  const [tape, setTape] = useStored<{ expr: string; result: number }[]>(`wusool-tape-${c.pos}`, () => []);
+  const tabs: [ToolTab, string][] = [
+    ["scenario", "Scenario"],
+    ["calc", "Calculator"],
+    ["notes", "Notes"],
+    ["answer", "Answer"],
+  ];
+  return (
+    <>
+      <div className="sticky top-0 z-20 -mx-5 mt-4 bg-paper/95 px-5 py-2 backdrop-blur sm:-mx-8 sm:px-8">
+        <div className="grid grid-cols-4 gap-1 rounded-full bg-paper-warm p-1" role="tablist" aria-label="Tools">
+          {tabs.map(([k, l]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={tab === k}
+              onClick={() => (setTab(k), studyLog("tab", { tab: k }))}
+              className={clsx("h-9 rounded-full text-[13.5px] font-semibold", tab === k ? "bg-ink text-white" : "text-ink-2")}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="mt-3">
+        <div hidden={tab !== "scenario"}>
+          <ScenarioCard scen={c.scen} />
+        </div>
+        <div hidden={tab !== "calc"}>
+          <Calculator tape={tape} setTape={setTape} />
+        </div>
+        <div hidden={tab !== "notes"}>
+          <p className="t-caption text-ink-2">The receipts are typed out for you. Add your working anywhere.</p>
+          <textarea
+            aria-label="Notes"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            spellCheck={false}
+            className="mt-2 h-[60dvh] w-full rounded-[14px] border-[1.5px] border-line-strong bg-paper p-3 font-mono text-[14px] leading-6 outline-none focus:border-blue"
+          />
+        </div>
+        <div hidden={tab !== "answer"}>{answerSlot}</div>
+      </div>
+    </>
+  );
+}
+
+const notesOf = (pos: number) => {
+  try {
+    return JSON.parse(sessionStorage.getItem(`wusool-notes-${pos}`) ?? '""') as string;
+  } catch {
+    return "";
+  }
+};
+
 function Manual({ c, set, step }: { c: StudyCondition; set: (s: StudyState) => void; step: number }) {
   const { act, busy, err } = useAct(set);
   const [rows, setRows] = useState<Row[]>(() => toRows(c.answer?.transfers));
-  const [cardOpen, setCardOpen] = useState(true);
+  const [tab, setTab] = useState<ToolTab>(c.hasFirstAnswer ? "answer" : "scenario");
   const s = SCENARIOS[c.scen];
   const valid = rows.filter((r) => r.from && r.to && r.from !== r.to && Number(r.amount) > 0);
   const incomplete = rows.some((r) => (r.from || r.to || r.amount) && !(r.from && r.to && r.from !== r.to && Number(r.amount) > 0));
 
-  if (c.stage === "explain") return <Explain c={c} set={set} step={step} transfers={c.answer?.transfers ?? []} />;
+  if (c.stage === "explain") return <Explain c={c} set={set} step={step} />;
+
+  const answer = (
+    <>
+      {c.hasFirstAnswer && (
+        <div className="mb-5 space-y-2">
+          <p className="t-label">New message</p>
+          <LateMessage scen={c.scen} />
+          <p className="t-body-s text-ink-2">Update your payments so they’re right, then submit again.</p>
+        </div>
+      )}
+      <h2 className="t-h3">Who pays whom</h2>
+      <p className="t-body-s mt-1 text-ink-2">One row per payment, in whole rupees. Everything that settles the outing.</p>
+      <div className="mt-3">
+        <TransferEditor scen={c.scen} value={rows} onChange={setRows} />
+      </div>
+      {incomplete && <p className="t-caption mt-2 text-pink-text">Finish or remove the incomplete row.</p>}
+      {err && <p className="mt-3 text-pink-text">{err}</p>}
+      <div className="mt-6">
+        <Button
+          full
+          disabled={!valid.length || incomplete}
+          loading={busy}
+          onClick={() => act({ action: "manual", pos: c.pos, final: c.hasFirstAnswer, note: notesOf(c.pos), transfers: valid.map((r) => ({ from: r.from, to: r.to, amount: Number(r.amount) })) })}
+        >
+          {c.hasFirstAnswer ? "Submit updated payments" : "Submit payments"}
+        </Button>
+      </div>
+    </>
+  );
 
   return (
     <Frame step={step}>
-      <p className="t-label text-pink-text">Part {c.pos} of 2 · your usual way</p>
-      <h1 className="t-title mt-1">Settle {s.title} the way you normally would</h1>
+      <p className="t-label text-pink-text">Part {c.pos} of 2 · by hand</p>
+      <h1 className="t-title mt-1">Settle {s.title} by hand</h1>
       {c.stage === "intro" ? (
         <>
-          <p className="t-body mt-3">
-            Imagine this outing just happened and you ({nameOf(c.scen, s.you)}) are settling it for the group. Work it out with whatever you normally use: <b>phone calculator, notes, paper or a spreadsheet</b>. Please <b>don’t</b> use a bill-splitting app or an AI chatbot for this part.
-          </p>
-          <p className="t-body mt-3">When you’re done, enter the payments that settle everything: who pays whom, and how much. Work at your normal pace.</p>
+          <p className="t-body mt-3">Imagine this outing just happened and you ({nameOf(c.scen, s.you)}) are settling it for the group, the way people usually do: working it out yourself with a calculator and notes.</p>
+          <ul className="t-body-s mt-3 space-y-1.5 rounded-[18px] bg-paper-warm p-4">
+            <li>🧮 A <b>calculator</b> and a <b>notes</b> pad are built into this page. The receipts are already typed into the notes.</li>
+            <li>✍️ When you’re done, enter <b>who pays whom</b> under <b>Answer</b>.</li>
+            <li>🙏 Please stay on this page: no other apps, splitting apps or AI.</li>
+          </ul>
           <div className="mt-5">
             <ScenarioCard scen={c.scen} />
           </div>
@@ -243,56 +402,22 @@ function Manual({ c, set, step }: { c: StudyCondition; set: (s: StudyState) => v
           </div>
         </>
       ) : (
-        <>
-          <button type="button" className="t-label mt-4 text-blue" onClick={() => (setCardOpen((v) => !v), studyLog(cardOpen ? "card_close" : "card_open"))}>
-            {cardOpen ? "Hide the scenario ▲" : "Show the scenario ▼"}
-          </button>
-          {cardOpen && (
-            <div className="mt-3">
-              <ScenarioCard scen={c.scen} />
-            </div>
-          )}
-          {c.hasFirstAnswer && (
-            <div className="mt-5 space-y-2">
-              <p className="t-label">New message</p>
-              <LateMessage scen={c.scen} />
-              <p className="t-body-s text-ink-2">Update your payments so they’re right, then submit again.</p>
-            </div>
-          )}
-          <h2 className="t-h3 mt-6">Who pays whom</h2>
-          <p className="t-body-s mt-1 text-ink-2">One row per payment. Use whole rupees.</p>
-          <div className="mt-3">
-            <TransferEditor scen={c.scen} value={rows} onChange={setRows} />
-          </div>
-          {incomplete && <p className="t-caption mt-2 text-pink-text">Finish or remove the incomplete row.</p>}
-          {err && <p className="mt-3 text-pink-text">{err}</p>}
-          <div className="mt-6">
-            <Button
-              full
-              disabled={!valid.length || incomplete}
-              loading={busy}
-              onClick={() => act({ action: "manual", pos: c.pos, final: c.hasFirstAnswer, transfers: valid.map((r) => ({ from: r.from, to: r.to, amount: Number(r.amount) })) })}
-            >
-              {c.hasFirstAnswer ? "Submit updated payments" : "Submit payments"}
-            </Button>
-          </div>
-        </>
+        <ByHandTools c={c} tab={tab} setTab={setTab} answerSlot={answer} />
       )}
       <Withdraw />
     </Frame>
   );
 }
 
-function Explain({ c, set, step }: { c: StudyCondition; set: (s: StudyState) => void; step: number; transfers: unknown[] }) {
+function Explain({ c, set, step }: { c: StudyCondition; set: (s: StudyState) => void; step: number }) {
   const { act, busy, err } = useAct(set);
+  const [tab, setTab] = useState<ToolTab>("answer");
   return (
     <Frame step={step}>
-      <p className="t-label text-pink-text">Part {c.pos} of 2 · your usual way</p>
+      <p className="t-label text-pink-text">Part {c.pos} of 2 · by hand</p>
       <h1 className="t-title mt-1">One friend has a question</h1>
-      <p className="t-body-s mt-2 text-ink-2">Answer from your own working (your notes, calculator history or paper).</p>
-      <div className="mt-4">
-        <ExplainForm scen={c.scen} busy={busy} err={err} onSubmit={(v) => act({ action: "explain", pos: c.pos, ...v })} />
-      </div>
+      <p className="t-body-s mt-2 text-ink-2">Answer from your own working. Your notes and calculator are still here.</p>
+      <ByHandTools c={c} tab={tab} setTab={setTab} answerSlot={<ExplainForm scen={c.scen} busy={busy} err={err} onSubmit={(v) => act({ action: "explain", pos: c.pos, ...v })} />} />
     </Frame>
   );
 }
@@ -306,15 +431,15 @@ function Questions({ c, set, step }: { c: StudyCondition; set: (s: StudyState) =
   const [sus, setSus] = useState<(number | undefined)[]>(Array(10).fill(undefined));
   const [ueq, setUeq] = useState<(number | undefined)[]>(Array(8).fill(undefined));
   const [open, setOpen] = useState<Record<string, string>>({ hardest: "", unsure: "" });
-  const susItems = useMemo(() => SUS(w ? "Wusool" : "this way of doing it"), [w]);
+  const susItems = useMemo(() => SUS(w ? "Wusool" : "Working it out by hand"), [w]);
   const ratingKeys = [...RATINGS_BOTH.map((r) => r.key), "seq", ...(w ? RATINGS_WUSOOL.map((r) => r.key) : [])];
   const ok = TLX.every((t) => tlx[t.key] !== undefined) && ratingKeys.every((k) => ratings[k]) && sus.every(Boolean) && (!w || ueq.every(Boolean));
   const missing = !ok;
   return (
     <Frame step={step}>
-      <p className={clsx("t-label", w ? "text-blue" : "text-pink-text")}>Part {c.pos} of 2 · {w ? "Wusool" : "your usual way"} · questions</p>
+      <p className={clsx("t-label", w ? "text-blue" : "text-pink-text")}>Part {c.pos} of 2 · {w ? "Wusool" : "by hand"} · questions</p>
       <h1 className="t-title mt-1">How was that?</h1>
-      <p className="t-body-s mt-2 text-ink-2">About the task you just did {w ? "with Wusool" : "your usual way"}. Go with your first reaction.</p>
+      <p className="t-body-s mt-2 text-ink-2">About the task you just did {w ? "with Wusool" : "by hand"}. Go with your first reaction.</p>
 
       <h2 className="t-h3 mt-6">Workload</h2>
       <p className="t-caption text-ink-2">Tap or drag each scale.</p>
@@ -372,7 +497,7 @@ function Final({ set }: { set: (s: StudyState) => void }) {
   return (
     <Frame step={6}>
       <h1 className="t-title">Last questions</h1>
-      <Choice label="Next time you settle an outing, which would you rather use?" value={d.preference} onChange={u("preference")} options={[{ v: "wusool", l: "Wusool" }, { v: "manual", l: "My usual way" }, { v: "none", l: "No preference" }]} />
+      <Choice label="Next time you settle an outing, which would you rather use?" value={d.preference} onChange={u("preference")} options={[{ v: "wusool", l: "Wusool" }, { v: "manual", l: "By hand" }, { v: "none", l: "No preference" }]} />
       <TextArea label="Why?" value={d.why ?? ""} onChange={u("why")} />
       <TextArea label="What would stop you from using Wusool with your friends?" value={d.barrier ?? ""} onChange={u("barrier")} />
       <TextArea label="If you could change one thing about Wusool, what would it be?" value={d.change ?? ""} onChange={u("change")} />

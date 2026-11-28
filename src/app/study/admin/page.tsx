@@ -18,7 +18,7 @@ export default async function StudyAdmin({ searchParams }: { searchParams: Promi
     <main className="mx-auto max-w-[900px] p-6 font-sans text-[14px]">
       <h1 className="t-title">Wusool study · researcher view</h1>
       <p className="mt-2">
-        {done} completed · {s.participants.filter((p) => !p.withdrawn).length} started. Assignment keeps the four groups level.
+        {done} completed · {s.participants.filter((p) => !p.withdrawn).length} started{s.medianMinutes !== null ? ` · median time ${s.medianMinutes} min` : ""}. Assignment keeps the four groups level.
       </p>
       <table className="mt-4 border-collapse">
         <thead>
