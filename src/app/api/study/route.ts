@@ -5,7 +5,6 @@ import {
   markWusoolFirstResult,
   recordEvents,
   saveBackground,
-  saveExplain,
   saveFinal,
   saveQuestions,
   startCondition,
@@ -27,7 +26,6 @@ const Input = z.discriminatedUnion("action", [
   z.object({ action: z.literal("start_task"), pos: Pos }),
   z.object({ action: z.literal("first_result"), pos: Pos, outingId: z.string().max(40).nullish() }),
   z.object({ action: z.literal("finish"), pos: Pos, gaveUp: z.boolean().optional() }),
-  z.object({ action: z.literal("explain"), pos: Pos, amount: z.number().nullable(), payee: z.string().max(40).nullable(), reason: z.string().max(1000) }),
   z.object({ action: z.literal("questions"), pos: Pos, data: z.record(z.string(), z.unknown()) }),
   z.object({ action: z.literal("final"), data: z.record(z.string(), z.unknown()), contact: z.string().max(200).optional() }),
   z.object({ action: z.literal("events"), pos: Pos.nullable(), events: z.array(z.object({ t: z.number(), type: z.string().max(40), data: z.unknown().optional() })).max(200) }),
@@ -50,8 +48,6 @@ export const POST = route(async (req) => {
       return markWusoolFirstResult(i.pos, i.outingId ?? null);
     case "finish":
       return finishWusool(i.pos, Boolean(i.gaveUp));
-    case "explain":
-      return saveExplain(i.pos, { amount: i.amount, payee: i.payee, reason: i.reason });
     case "questions":
       return saveQuestions(i.pos, i.data);
     case "final":

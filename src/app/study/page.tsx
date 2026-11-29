@@ -206,7 +206,7 @@ function About({ set }: { set: (s: StudyState) => void }) {
 function Task({ c, set }: { c: StudyCondition; set: (s: StudyState) => void }) {
   const step = 2;
   useEffect(() => setStudyLogPos(c.pos), [c.pos]);
-  useVisibilityLog(c.stage === "task" || c.stage === "explain");
+  useVisibilityLog(c.stage === "task");
   if (c.stage === "questions") return <Questions c={c} set={set} step={step + 1} />;
   return <WusoolIntro c={c} set={set} step={step} />;
 }

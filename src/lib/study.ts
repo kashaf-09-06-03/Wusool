@@ -21,8 +21,6 @@ export interface Scenario {
   /** "Who had what", one line each, shown on screen the whole time. */
   lines: string[];
   image: { file: string; label: string };
-  /** Asked after the task: "why do I owe this much?" */
-  explainer: { personId: string };
   expenses: () => LedgerExpense[];
 }
 
@@ -55,7 +53,6 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
     ],
     lines: ["You paid the whole bill (PKR 2,330)", "Hamza had the zinger burger", "Sara had the chicken shawarma", "You had the club sandwich", "All three shared the large fries", "Tax is split by what each person ordered"],
     image: { file: "task-A-receipt-SAMPLE.jpg", label: "Receipt · Snack Shack" },
-    explainer: { personId: "hamza" },
     expenses: task("A", "Snack Shack", [
       ["Zinger Burger", ["hamza"]],
       ["Chicken Shawarma", ["sara"]],
@@ -75,7 +72,6 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
     ],
     lines: ["You paid the whole bill (PKR 2,330)", "Ali had the beef burger", "Fatima had the chicken wrap", "You had the grilled sandwich", "All three shared the loaded fries", "Tax is split by what each person ordered"],
     image: { file: "task-B-receipt-SAMPLE.jpg", label: "Receipt · Bun and Co" },
-    explainer: { personId: "ali" },
     expenses: task("B", "Bun and Co", [
       ["Beef Burger", ["ali"]],
       ["Chicken Wrap", ["fatima"]],

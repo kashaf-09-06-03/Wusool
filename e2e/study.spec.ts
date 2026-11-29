@@ -1,9 +1,9 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 /**
  * The unmoderated remote study, end to end through the real UI: consent → background → both parts in the
  * assigned task version → questionnaire → final questions, then the researcher export.
- * Wusool part: tips → explore (sample outing) → the small timed task → "why do I owe this much?".
+ * Wusool part: tips → explore (sample outing) → the 3-step task → straight to the questionnaire.
  * Server needs STUDY_ADMIN_KEY = E2E_ADMIN_KEY (default "test").
  */
 const ADMIN = process.env.E2E_ADMIN_KEY ?? "test";
@@ -36,18 +36,14 @@ const KEY: Record<Scen, { you: string; friends: string[]; pays: Record<string, n
 };
 
 async function answerAllScales(page: Page) {
-  for (const r of await page.locator("input.tlx").all()) await r.click();
+  for (const r of await page.locator("input.tlx").all()) {
+    await r.click(); // a tap on the starting point must count too
+    await expect(r).not.toHaveClass(/untouched/);
+  }
   for (const fs of await page.locator("fieldset:has(input[type=radio])").all()) {
     const labels = fs.locator("label");
     await labels.nth(Math.min(3, (await labels.count()) - 1)).click();
   }
-}
-
-async function explain(scope: Page | Locator, scen: Scen) {
-  await scope.getByLabel(/pays in total/).fill(String(KEY[scen].pays[KEY[scen].ask]));
-  await scope.getByLabel("Mainly to").selectOption({ label: KEY[scen].you });
-  await scope.getByLabel(/What would you tell/).fill("Your burger, a third of the fries, plus your share of the tax.");
-  await scope.getByRole("button", { name: "Send reply" }).click();
 }
 
 async function wusoolPart(page: Page, scen: Scen) {
@@ -85,15 +81,8 @@ async function wusoolPart(page: Page, scen: Scen) {
   await shot(page, "wusool-confirm");
   await page.getByRole("button", { name: /Publish to 3 members/ }).click();
   await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(page).toHaveURL(/tab=settle/, { timeout: 90_000 });
-  await page.waitForTimeout(2500);
-  await shot(page, "wusool-published");
-  await page.getByRole("button", { name: "Open the study panel" }).click();
-  await expect(panel.getByRole("button", { name: /I’ve published/ })).toBeEnabled({ timeout: 20_000 });
-  await panel.getByRole("button", { name: /I’ve published/ }).click();
-  await shot(page, "wusool-explain");
-  await explain(panel, scen);
-  await panel.getByRole("button", { name: "Continue to the questions" }).click();
+  // Publishing ends the task by itself and goes straight to the questionnaire.
+  await page.waitForURL(/\/study/, { timeout: 90_000 });
 }
 
 for (let run = 0; run < RUNS; run++)
@@ -137,8 +126,6 @@ for (let run = 0; run < RUNS; run++)
       expect(r.completed).toBe(1);
       expect(r.people_correct).toBe(3);
       expect(r.fully_correct).toBe(1);
-      expect(r.explain_amount_ok).toBe(1);
-      expect(r.explain_payee_ok).toBe(1);
       expect(r.tlx_raw).not.toBeNull();
       expect(r.sus).not.toBeNull();
       expect(r.time_total_s).not.toBeNull();

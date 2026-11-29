@@ -14,7 +14,6 @@ import {
   useVisibilityLog,
   type StudyState,
 } from "./kit";
-import { ExplainForm } from "./explain";
 
 const hasFlag = () =>
   typeof document !== "undefined" &&
@@ -77,7 +76,11 @@ export function StudyBar() {
   const { data, mutate } = useSWR<StudyState>(
     flag && !inStudyPage ? "/api/study" : null,
     fetchState,
-    { refreshInterval: 8000, revalidateOnFocus: true },
+    {
+      // Check often during the task, so publishing moves straight on.
+      refreshInterval: (d) => (d?.current?.stage === "task" ? 2500 : 8000),
+      revalidateOnFocus: true,
+    },
   );
   const cur = data?.current;
   const active = Boolean(
@@ -85,12 +88,13 @@ export function StudyBar() {
     !inStudyPage &&
     cur &&
     cur.cond === "wusool" &&
-    ["explore", "task", "explain", "questions"].includes(cur.stage),
+    ["explore", "task", "questions"].includes(cur.stage),
   );
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const markedRef = useRef(false);
+  const finishingRef = useRef(false);
   const cond = data?.conditions?.find((c) => c.pos === cur?.pos);
 
   useFetchLogger(active && cur?.stage !== "questions");
@@ -135,6 +139,26 @@ export function StudyBar() {
       .then((s) => mutate(s, { revalidate: false }))
       .catch(() => (markedRef.current = false));
   }, [active, cur, cond, pathname, outingId, mutate]);
+
+  // Re-check right away whenever the page changes during the task (publishing lands on the outing page).
+  useEffect(() => {
+    if (active && cur?.stage === "task") void mutate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
+
+  // Publishing ends the task: stop the clock and go to the questionnaire, no extra taps.
+  useEffect(() => {
+    if (!active || cur?.stage !== "task" || !cur.published || finishingRef.current) return;
+    finishingRef.current = true;
+    studyPost({ action: "finish", pos: cur.pos })
+      .then((s) => mutate(s, { revalidate: false }))
+      .catch(() => (finishingRef.current = false));
+  }, [active, cur, mutate]);
+
+  // Straight to the questionnaire (also if they wander back into the app before answering it).
+  useEffect(() => {
+    if (active && cur?.stage === "questions") router.push("/study");
+  }, [active, cur?.stage, router]);
 
   const act = useCallback(
     async (body: Record<string, unknown>) => {
@@ -313,7 +337,7 @@ export function StudyBar() {
                   </Button>
                   {!cur.published && (
                     <p className="t-caption text-center text-ink-2">
-                      This unlocks once you’ve published the outing.
+                      Publishing the outing finishes the task by itself.
                     </p>
                   )}
                   <button
@@ -330,25 +354,6 @@ export function StudyBar() {
                   >
                     I’m stuck, skip this task
                   </button>
-                </div>
-              </>
-            )}
-
-            {cur.stage === "explain" && (
-              <>
-                <h2 className="t-h3 mt-1">One friend has a question</h2>
-                <p className="t-body-s mt-1 text-ink-2">
-                  You can close this panel and look around Wusool to answer.
-                </p>
-                <div className="mt-3">
-                  <ExplainForm
-                    scen={cur.scen}
-                    busy={busy}
-                    err={err}
-                    onSubmit={(v) =>
-                      act({ action: "explain", pos: cur.pos, ...v })
-                    }
-                  />
                 </div>
               </>
             )}

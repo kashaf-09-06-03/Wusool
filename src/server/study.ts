@@ -102,7 +102,7 @@ CREATE TABLE IF NOT EXISTS study_contacts (
 }
 
 export type Stage =
-  "intro" | "explore" | "task" | "explain" | "questions" | "done";
+  "intro" | "explore" | "task" | "questions" | "done";
 export interface Participant {
   id: string;
   code: string;
@@ -589,7 +589,7 @@ export async function finishWusool(pos: number, gaveUp = false) {
     );
   const result = pub ? wusoolResult(pub.outing_id, c.scen) : null;
   run(
-    "UPDATE study_conditions SET answer = ?, outing_id = COALESCE(?, outing_id), finished_at = ?, gave_up = ?, stage = 'explain' WHERE participant_id = ? AND pos = ?",
+    "UPDATE study_conditions SET answer = ?, outing_id = COALESCE(?, outing_id), finished_at = ?, gave_up = ?, stage = 'questions' WHERE participant_id = ? AND pos = ?",
     JSON.stringify({ wusool: result, at: Date.now() }),
     pub?.outing_id ?? null,
     Date.now(),
@@ -600,28 +600,6 @@ export async function finishWusool(pos: number, gaveUp = false) {
   logEvent(p.id, pos, gaveUp ? "gave_up" : "finished", {
     outingId: pub?.outing_id ?? null,
   });
-  return studyState();
-}
-
-export async function saveExplain(
-  pos: number,
-  input: { amount: number | null; payee: string | null; reason: string },
-) {
-  const p = await requireParticipant();
-  const c = condition(p.id, pos);
-  if (c.stage !== "explain") throw bad("This step isn’t open.");
-  run(
-    "UPDATE study_conditions SET explain = ?, stage = ? WHERE participant_id = ? AND pos = ?",
-    JSON.stringify({
-      ...input,
-      reason: input.reason.slice(0, 1000),
-      at: Date.now(),
-    }),
-    "questions",
-    p.id,
-    pos,
-  );
-  logEvent(p.id, pos, "explain");
   return studyState();
 }
 
@@ -859,13 +837,6 @@ export function conditionRows() {
       if (c.cond === "wusool" && ans?.wusool)
         ((transfers = ans.wusool.transfers), (nets = ans.wusool.net));
       const correct = nets ? scoreNets(key.net, nets) : 0;
-      const exp = J<{
-        amount: number | null;
-        payee: string | null;
-        reason: string;
-      }>(c.explain);
-      const who = SCENARIOS[c.scen].explainer.personId;
-      const owes = -key.net[who];
       const q = J<Q>(c.questions) ?? {};
       const tlx = q.tlx ?? {};
       const ev = all<{ t: number; type: string; data: string | null }>(
@@ -927,18 +898,6 @@ export function conditionRows() {
         allocation: ans?.wusool?.allocation ?? null,
         routing: ans?.wusool?.routing ?? null,
         unmatched_members: ans?.wusool?.unmatched?.join("|") ?? "",
-        explain_amount_ok:
-          exp?.amount != null
-            ? Math.abs(Math.abs(exp.amount) - owes) <= NET_TOLERANCE
-              ? 1
-              : 0
-            : null,
-        explain_payee_ok: exp?.payee
-          ? transfers.some((t) => t.from === who && t.to === exp.payee)
-            ? 1
-            : 0
-          : null,
-        explain_reason: exp?.reason ?? "",
         tlx_mental: tlx.mental ?? null,
         tlx_physical: tlx.physical ?? null,
         tlx_temporal: tlx.temporal ?? null,

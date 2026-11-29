@@ -11,7 +11,7 @@ export interface StudyCondition {
   pos: number;
   cond: "wusool" | "manual";
   scen: ScenarioId;
-  stage: "intro" | "explore" | "task" | "explain" | "questions" | "done";
+  stage: "intro" | "explore" | "task" | "questions" | "done";
   startedAt: number | null;
   firstResultAt: number | null;
   answer: { transfers?: Transfer[] } | null;
@@ -301,9 +301,12 @@ export function TlxScale({
           step={5}
           value={value ?? 50}
           onChange={(e) => onChange(Number(e.target.value))}
-          onClick={(e) =>
-            onChange(Number((e.target as HTMLInputElement).value))
-          }
+          // A tap on the starting point changes nothing, so no change event fires (and phones may not
+          // send a click after a touch): count any tap, release or key press as an answer.
+          onClick={(e) => onChange(Number(e.currentTarget.value))}
+          onPointerUp={(e) => onChange(Number(e.currentTarget.value))}
+          onTouchEnd={(e) => onChange(Number(e.currentTarget.value))}
+          onKeyUp={(e) => onChange(Number(e.currentTarget.value))}
           className={clsx("tlx h-8 w-full", value === undefined && "untouched")}
           aria-valuetext={value === undefined ? "not answered" : String(value)}
         />
