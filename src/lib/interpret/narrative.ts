@@ -320,7 +320,12 @@ export function interpretNarrative(transcript: string, ctx: NarrativeContext): N
 
     let usedSentence = false;
     let newExpenseInSentence: Extract<Fact, { type: "newExpense" }> | null = null;
-    const clauseList = clauses(sentence, names, capitalised);
+    // Gapping: "Ali had the burger, Fatima the wrap" means "Fatima had the wrap".
+    const gapVerb = sentence.match(/\b(had|ordered|got|ate|took)\b/i)?.[1];
+    const gapped = gapVerb
+      ? sentence.replace(/([,;]\s*(?:and\s+)?)([\p{L}']+)(\s+)(the|a|an|one|some|two)\b/giu, (m, pre: string, w: string, sp: string, det: string) => (names.match(w) ? `${pre}${w} ${gapVerb}${sp}${det}` : m))
+      : sentence;
+    const clauseList = clauses(gapped, names, capitalised);
     for (const rawClause of clauseList) {
       // "Sara paid for the Careem, not Hamza": drop the negated name so it isn't read as a rider.
       const clause = rawClause.replace(/,?\s*\b(?:and\s+)?(?:not|instead of|rather than)\s+(?:by\s+)?([\p{L}']+)/giu, (m, w: string) => (names.match(w) ? "" : m));
@@ -379,7 +384,7 @@ export function interpretNarrative(transcript: string, ctx: NarrativeContext): N
       const scan = clause.slice(0, Math.max(subjEnd, 0)) + " " + (listStart >= 0 ? clause.slice(listStart) : "");
       for (const w of scan.match(/\b[A-Z][\p{L}']{2,}\b/gu) ?? []) {
         const lw = w.toLowerCase();
-        if (names.match(lw) || knownWords.has(lw) || STOP.has(lw) || RIDE_WORDS.includes(lw) || FOOD_WORDS.includes(lw) || /^(so|then|also|actually|the|we|our|my|okay|ok|after|before|later|everyone|everybody|each)$/i.test(lw)) continue;
+        if (names.match(lw) || knownWords.has(lw) || STOP.has(lw) || RIDE_WORDS.includes(lw) || FOOD_WORDS.includes(lw) || /^(so|then|also|actually|the|we|our|my|okay|ok|after|before|later|everyone|everybody|each|all|both|three|four|five|six|two|none|nobody|some|most|half|rest|tax|total|bill|wait|yaar|and|but|plus)$/i.test(lw)) continue;
         const suggestionIds = ctx.members.filter((m) => lev(tokens(m.name)[0] ?? "", lw) <= 2).map((m) => m.id);
         if (!facts.some((f) => f.type === "unknownName" && f.name.toLowerCase() === lw)) facts.push({ type: "unknownName", name: w, sentence, suggestionIds });
         uncertain.add(w);
@@ -452,6 +457,15 @@ export function interpretNarrative(transcript: string, ctx: NarrativeContext): N
         else if (ITEMISED.test(cl)) facts.push({ type: "split", expenseId: existing.id, mode: "itemised", sentence });
         lastSubject = subject.length ? subject : lastSubject;
         lastExpense = existing.id;
+        usedSentence = true;
+        continue;
+      }
+
+      // "I paid" / "I paid the bill" with only one expense in the outing: it can only mean that one.
+      if (kind === "pay" && subject.length && !weSubject && amount === null && !isRideClause && ctx.expenses.length === 1 && !list.length && /\bpaid\b(?:\s+(?:for\s+)?(?:it|everything|the\s+(?:whole\s+)?(?:bill|lot|meal|receipt|lunch|dinner|order)))?\s*[.!]?$/i.test(clause.trim())) {
+        facts.push({ type: "payer", expenseId: ctx.expenses[0].id, memberIds: subject, sentence, confidence: conf, uncertainIds: subjectLow });
+        lastSubject = subject;
+        lastExpense = ctx.expenses[0].id;
         usedSentence = true;
         continue;
       }

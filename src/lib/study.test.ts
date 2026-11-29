@@ -1,30 +1,29 @@
 import { describe, expect, it } from "vitest";
 import { answerKey, netsFromTransfers, scoreNets, SCENARIOS } from "./study";
 
-describe("study answer keys (match the Study Kit, Appendix B)", () => {
-  it("scenario A", () => {
-    const k = answerKey("A");
-    expect(k.total).toBe(12060);
-    expect(k.netBefore).toEqual({ ayesha: 7215, mariam: -545, talha: -1835, hamza: -930, sara: -1955, bilal: -1950 });
-    expect(k.netAfter).toEqual({ ayesha: 7215, mariam: -545, talha: -1835, hamza: -2070, sara: -815, bilal: -1950 });
-  });
-  it("scenario B", () => {
-    const k = answerKey("B");
-    expect(k.total).toBe(12115);
-    expect(k.netBefore).toEqual({ zainab: 7281, hira: -564, usman: -1875, ali: -904, fatima: -1976, omar: -1962 });
-    expect(k.netAfter).toEqual({ zainab: 7281, hira: -564, usman: -1875, ali: -2074, fatima: -806, omar: -1962 });
-    expect(k.consumed).toEqual({ zainab: 2164, hira: 1864, usman: 2075, ali: 2074, fatima: 1976, omar: 1962 });
+describe("study task answer keys", () => {
+  it("A and B are the same task with different names", () => {
+    const a = answerKey("A");
+    const b = answerKey("B");
+    expect(a.total).toBe(2330);
+    expect(b.total).toBe(2330);
+    expect(a.net).toEqual({ ayesha: 1553, sara: -661, hamza: -892 });
+    expect(b.net).toEqual({ zainab: 1553, fatima: -661, ali: -892 });
   });
   it("scores a transfer list", () => {
     const ids = SCENARIOS.A.members.map((m) => m.id);
-    const t = [
-      { from: "hamza", to: "ayesha", amount: 2070 },
-      { from: "bilal", to: "ayesha", amount: 1950 },
-      { from: "talha", to: "ayesha", amount: 1835 },
-      { from: "sara", to: "ayesha", amount: 815 },
-      { from: "mariam", to: "ayesha", amount: 547 },
+    const right = [
+      { from: "hamza", to: "ayesha", amount: 892 },
+      { from: "sara", to: "ayesha", amount: 661 },
     ];
-    expect(scoreNets(answerKey("A").netAfter, netsFromTransfers(ids, t))).toBe(6);
-    expect(scoreNets(answerKey("A").netAfter, netsFromTransfers(ids, t.slice(1)))).toBe(4);
+    expect(netsFromTransfers(ids, right)).toEqual({ ayesha: 1553, sara: -661, hamza: -892 });
+    expect(scoreNets(answerKey("A").net, netsFromTransfers(ids, right))).toBe(3);
+    // An equal split (777 each) gets the two friends wrong; only your own total still adds up.
+    const equal = [
+      { from: "hamza", to: "ayesha", amount: 777 },
+      { from: "sara", to: "ayesha", amount: 777 },
+    ];
+    expect(scoreNets(answerKey("A").net, netsFromTransfers(ids, equal))).toBe(1);
   });
+
 });

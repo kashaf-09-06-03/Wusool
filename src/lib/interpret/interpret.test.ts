@@ -328,6 +328,27 @@ describe("dish matching and corrections", () => {
     expect(items(r, "ayesha")).toEqual(["k7"]);
   });
 
+  it("reads a bare 'I paid' as paying the only expense", () => {
+    const one: NarrativeContext = { ...k, expenses: [k.expenses[0]] };
+    const r = interpretNarrative("I paid the bill. Talha had the beef bihari boti.", one);
+    expect(r.facts).toContainEqual(expect.objectContaining({ type: "payer", expenseId: "kolachi", memberIds: ["ayesha"] }));
+    expect(interpretNarrative("I paid.", one).facts).toContainEqual(expect.objectContaining({ type: "payer", expenseId: "kolachi" }));
+    // With two expenses it stays a question.
+    expect(interpretNarrative("I paid.", k).facts.some((f) => f.type === "payer")).toBe(false);
+  });
+
+  it("fills in a dropped verb: 'Talha had the bihari boti, Mariam the kulfi'", () => {
+    const r = interpretNarrative("Talha had the beef bihari boti, Hamza the mutton chops and I had the malai boti.", k);
+    expect(items(r, "talha")).toEqual(["k14"]);
+    expect(items(r, "hamza")).toEqual(["k12"]);
+    expect(items(r, "ayesha")).toEqual(["k7"]);
+  });
+
+  it("doesn't take 'All' or 'Both' for a person", () => {
+    const r = interpretNarrative("All three of us shared the kulfi. Both Sara and I had the malai boti.", k);
+    expect(r.facts.some((f) => f.type === "unknownName")).toBe(false);
+  });
+
   it("reads the passive 'paid by'", () => {
     const r = interpretNarrative("The Careem was paid by Sara.", k);
     expect(r.facts).toContainEqual(expect.objectContaining({ type: "payer", expenseId: "careem", memberIds: ["sara"] }));

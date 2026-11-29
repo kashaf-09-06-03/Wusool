@@ -17,7 +17,7 @@ export function ExplainForm({ scen, onSubmit, busy, err }: { scen: ScenarioId; o
         <p className="text-[12px] font-semibold text-[#128c7e]">{who} · just now</p>
         <p className="t-body mt-0.5">yaar why do I owe this much? 😅</p>
       </div>
-      <p className="t-body-s mt-3">Reply to {who}. Use whatever you have in front of you.</p>
+      <p className="t-body-s mt-3">Reply to {who}. Look it up in Wusool: no maths needed, the amounts are all in the app.</p>
       <div className="mt-3 flex items-center gap-2">
         <label className="t-body-s w-40 font-medium" htmlFor="ex-amt">
           {who} pays in total

@@ -32,9 +32,9 @@ export default function Home() {
   const [paste, setPaste] = useState(false);
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
-  // Study participants create their own outing; the sample would only confuse the task.
+  // During the study's timed task, participants create their own outing; the sample would only confuse it.
   const [inStudy, setInStudy] = useState(false);
-  useEffect(() => setInStudy(document.cookie.split("; ").includes("wusool_study_on=1")), []);
+  useEffect(() => setInStudy(document.cookie.split("; ").includes("wusool_study_task=1")), []);
 
   const loadSample = async () => {
     setBusy(true);
