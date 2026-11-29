@@ -467,6 +467,20 @@ export function purgeWithdrawn() {
 export async function withdraw() {
   const p = await currentParticipant();
   if (!p) return { ok: true };
+  withdrawParticipant(p);
+  return { ok: true };
+}
+
+/** Researcher: withdraw someone by their participant code (e.g. they messaged their code asking to be deleted). */
+export function withdrawByCode(code: string) {
+  ensureSchema();
+  const p = get<Participant>("SELECT * FROM study_participants WHERE code = ?", code.trim().toUpperCase());
+  if (!p) throw notFound(`No participant ${code}.`);
+  if (!p.withdrawn_at) withdrawParticipant(p);
+  return { ok: true, code: p.code };
+}
+
+function withdrawParticipant(p: Participant) {
   purgeAppUser(p.user_id);
   tx(() => {
     run("UPDATE study_participants SET user_id = NULL WHERE id = ?", p.id);
@@ -475,7 +489,6 @@ export async function withdraw() {
     run("DELETE FROM study_events WHERE participant_id = ?", p.id);
     run("DELETE FROM study_contacts WHERE participant_id = ?", p.id);
   });
-  return { ok: true };
 }
 
 export async function recordEvents(events: { t: number; type: string; data?: unknown }[], pos: number | null) {

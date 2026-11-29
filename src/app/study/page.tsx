@@ -84,7 +84,7 @@ function Consent({ set, withdrawn }: { set: (s: StudyState) => void; withdrawn: 
         {withdrawn && <Notice className="mt-4">Your earlier answers were deleted. You can start again if you like.</Notice>}
         <div className="mt-5 grid gap-2.5">
           {[
-            ["⏱", "About 25–35 minutes", "In one go, with breaks between parts if you need. A phone or a laptop both work."],
+            ["📱", "Phone or laptop", "Go at your own pace. You can take a short break between the parts."],
             ["🧾", "It’s all pretend", "Made-up receipts and names. No money, nothing gets sent."],
             ["🙌", "No wrong answers", "We’re testing the app, not you. Getting stuck is useful for us."],
           ].map(([icon, title, sub]) => (

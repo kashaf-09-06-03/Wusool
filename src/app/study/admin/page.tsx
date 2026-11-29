@@ -4,8 +4,8 @@ export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false } };
 
 /** Researcher view: /study/admin?key=STUDY_ADMIN_KEY */
-export default async function StudyAdmin({ searchParams }: { searchParams: Promise<{ key?: string; purged?: string }> }) {
-  const { key, purged } = await searchParams;
+export default async function StudyAdmin({ searchParams }: { searchParams: Promise<{ key?: string; purged?: string; msg?: string }> }) {
+  const { key, purged, msg } = await searchParams;
   try {
     checkAdmin(key ?? null);
   } catch (e) {
@@ -53,6 +53,13 @@ export default async function StudyAdmin({ searchParams }: { searchParams: Promi
         <span className="ml-3 text-ink-2">Deletes their Wusool accounts, outings and uploads. Their study answers were already deleted when they withdrew.</span>
         {purged !== undefined && <p className="mt-2 text-blue">Done: {purged} outing(s) removed.</p>}
       </form>
+      <form method="post" action={`/api/study/withdraw?key=${k}`} className="mt-4 flex flex-wrap items-center gap-2">
+        <label htmlFor="wd-code">Withdraw a participant by code:</label>
+        <input id="wd-code" name="code" placeholder="P002" required pattern="[Pp][0-9]{3,}" className="h-9 w-28 rounded-lg border px-2" />
+        <button type="submit" className="rounded-full border border-ink px-4 py-1.5">Withdraw &amp; delete</button>
+        <span className="text-ink-2">Deletes their answers, logs, contact and test outing.</span>
+      </form>
+      {msg && <p className="mt-2 text-blue">{msg}</p>}
       <h2 className="t-h3 mt-6">Participants</h2>
       <table className="mt-2 w-full border-collapse">
         <thead>
