@@ -4,8 +4,8 @@ export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false } };
 
 /** Researcher view: /study/admin?key=STUDY_ADMIN_KEY */
-export default async function StudyAdmin({ searchParams }: { searchParams: Promise<{ key?: string }> }) {
-  const { key } = await searchParams;
+export default async function StudyAdmin({ searchParams }: { searchParams: Promise<{ key?: string; purged?: string }> }) {
+  const { key, purged } = await searchParams;
   try {
     checkAdmin(key ?? null);
   } catch (e) {
@@ -46,6 +46,13 @@ export default async function StudyAdmin({ searchParams }: { searchParams: Promi
         <a className="text-blue underline" href={`/api/study/export?key=${k}&what=participants`}>Background & final answers</a>
         <a className="text-blue underline" href={`/api/study/export?key=${k}&what=events`}>Event log</a>
       </p>
+      <form method="post" action={`/api/study/purge?key=${k}`} className="mt-4">
+        <button type="submit" className="rounded-full bg-ink px-4 py-2 text-white">
+          Clean up withdrawn participants’ test outings
+        </button>
+        <span className="ml-3 text-ink-2">Deletes their Wusool accounts, outings and uploads. Their study answers were already deleted when they withdrew.</span>
+        {purged !== undefined && <p className="mt-2 text-blue">Done: {purged} outing(s) removed.</p>}
+      </form>
       <h2 className="t-h3 mt-6">Participants</h2>
       <table className="mt-2 w-full border-collapse">
         <thead>

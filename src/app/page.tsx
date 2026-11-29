@@ -32,6 +32,9 @@ export default function Home() {
   const [paste, setPaste] = useState(false);
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
+  // Study participants create their own outing; the sample would only confuse the task.
+  const [inStudy, setInStudy] = useState(false);
+  useEffect(() => setInStudy(document.cookie.split("; ").includes("wusool_study_on=1")), []);
 
   const loadSample = async () => {
     setBusy(true);
@@ -134,10 +137,12 @@ export default function Home() {
             <div className="relative mt-16">
               <motion.img src="/assets/popper3d-cut.png" alt="" className="mx-auto w-24" animate={{ rotate: [-6, 6, -6] }} transition={{ repeat: Infinity, duration: 3 }} />
               <h3 className="t-card mt-3">No outings yet</h3>
-              <p className="t-body-s mx-auto mt-1 max-w-[260px] text-ink-2">Tap Add Outing after your next dinner, or try the labelled sample to see how it works.</p>
-              <Button variant="outline" size="M" className="mt-4" onClick={loadSample} loading={busy} icon={<Sparkles size={18} />}>
-                Load the sample outing
-              </Button>
+              <p className="t-body-s mx-auto mt-1 max-w-[260px] text-ink-2">{inStudy ? "Tap Add Outing to start." : "Tap Add Outing after your next dinner, or try the labelled sample to see how it works."}</p>
+              {!inStudy && (
+                <Button variant="outline" size="M" className="mt-4" onClick={loadSample} loading={busy} icon={<Sparkles size={18} />}>
+                  Load the sample outing
+                </Button>
+              )}
             </div>
           </motion.div>
         )}

@@ -274,7 +274,7 @@ export function TextArea({ label, value, onChange, placeholder, rows = 3 }: { la
 export function TransferEditor({ scen, value, onChange }: { scen: ScenarioId; value: { from: string; to: string; amount: string }[]; onChange: (v: { from: string; to: string; amount: string }[]) => void }) {
   const members = SCENARIOS[scen].members;
   const set = (i: number, patch: Partial<{ from: string; to: string; amount: string }>) => onChange(value.map((r, j) => (j === i ? { ...r, ...patch } : r)));
-  const sel = "h-11 min-w-0 flex-1 rounded-[12px] border-[1.5px] border-line-strong bg-paper px-2 text-[15px]";
+  const sel = "h-11 min-w-0 flex-1 basis-[38%] rounded-[12px] border-[1.5px] border-line-strong bg-paper px-2 text-[15px]";
   return (
     <div className="space-y-2">
       {value.map((r, i) => (
@@ -296,7 +296,7 @@ export function TransferEditor({ scen, value, onChange }: { scen: ScenarioId; va
               </option>
             ))}
           </select>
-          <div className="flex h-11 w-[120px] items-center rounded-[12px] border-[1.5px] border-line-strong bg-paper px-2">
+          <div className="flex h-11 min-w-[140px] flex-1 items-center rounded-[12px] border-[1.5px] border-line-strong bg-paper px-2">
             <span className="mr-1 text-[13px] text-ink-2">PKR</span>
             <input aria-label={`Payment ${i + 1}: amount`} inputMode="numeric" className="w-full bg-transparent text-[15px] outline-none" value={r.amount} onChange={(e) => set(i, { amount: e.target.value.replace(/[^\d]/g, "") })} />
           </div>

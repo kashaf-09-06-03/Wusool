@@ -5,6 +5,13 @@ import { expect, test, type Page } from "@playwright/test";
  * assigned (counterbalanced) order → questionnaires → final questions, then the researcher export.
  * Run with STUDY_ADMIN_KEY set on the server and E2E_ADMIN_KEY set to the same value.
  */
+const SHOT_DIR = process.env.SHOT_DIR;
+let shotN = 0;
+async function shot(page: Page, name: string) {
+  if (!SHOT_DIR) return;
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: `${SHOT_DIR}/${String(++shotN).padStart(2, "0")}-${name}.png`, fullPage: true });
+}
 const ADMIN = process.env.E2E_ADMIN_KEY ?? "test";
 const RUNS = Number(process.env.STUDY_RUNS ?? 1);
 
@@ -30,10 +37,12 @@ async function answerAllScales(page: Page) {
 
 async function manualPart(page: Page, scen: "A" | "B") {
   await expect(page.getByRole("heading", { name: /by hand/ })).toBeVisible();
+  await shot(page, "byhand-intro");
   await page.getByRole("button", { name: "Start" }).click();
   await page.getByRole("tab", { name: "Calculator" }).click();
   for (const k of ["1", "2", "times", "3", "equals"]) await page.getByRole("button", { name: k, exact: true }).click();
   await expect(page.getByText("12×3 =")).toBeVisible();
+  await shot(page, "byhand-calculator");
   await page.getByRole("tab", { name: "Notes" }).click();
   await expect(page.getByLabel("Notes")).toHaveValue(/Grand|Subtotal/);
   await page.getByRole("tab", { name: "Answer" }).click();
@@ -49,11 +58,14 @@ async function manualPart(page: Page, scen: "A" | "B") {
     }
   };
   await fill(KEY[scen].before);
+  await shot(page, "byhand-answer");
   await page.getByRole("button", { name: "Submit payments" }).click();
   await expect(page.getByText(/wait, I paid for the Careem/)).toBeVisible();
+  await shot(page, "byhand-late-message");
   await fill(KEY[scen].after);
   await page.getByRole("button", { name: "Submit updated payments" }).click();
   await expect(page.getByRole("heading", { name: "One friend has a question" })).toBeVisible();
+  await shot(page, "byhand-explain");
   await page.getByLabel(/pays in total/).fill(String(KEY[scen].owes));
   await page.getByLabel("Mainly to").selectOption({ label: KEY[scen].you });
   await page.getByLabel(/What would you tell/).fill("Your karahi share plus your dishes and a share of tax, plus chai, minus half the parking.");
@@ -62,12 +74,15 @@ async function manualPart(page: Page, scen: "A" | "B") {
 
 async function wusoolPart(page: Page, scen: "A" | "B") {
   await expect(page.getByRole("heading", { name: /using Wusool/ })).toBeVisible();
+  await shot(page, "wusool-intro");
   await page.getByRole("button", { name: /Start · open Wusool/ }).click();
   await expect(page.getByRole("heading", { name: new RegExp(`Salaam, ${KEY[scen].you}`) })).toBeVisible({ timeout: 30_000 });
+  await shot(page, "wusool-home");
   await page.getByRole("button", { name: /Add Outing/ }).click();
   await page.getByRole("button", { name: "Continue to invite" }).click();
   await expect(page.getByText("Get everyone in.")).toBeVisible();
   await page.getByRole("button", { name: "Open the study panel" }).click();
+  await shot(page, "wusool-study-tab");
   await page.getByLabel("Study panel").getByRole("button", { name: "Add all 5" }).click();
   await expect(page.getByLabel("Study panel").getByRole("button", { name: "Added" })).toBeVisible();
   await page.getByLabel("Close the study panel").click();
@@ -83,15 +98,18 @@ async function wusoolPart(page: Page, scen: "A" | "B") {
   await expect(panel.getByRole("button", { name: "Attached" })).toHaveCount(3, { timeout: 30_000 });
   await page.getByLabel("Close the study panel").click();
   await expect(page.getByText("Added · 3", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await shot(page, "wusool-evidence");
 
   await page.getByRole("button", { name: "Next: tell the story" }).click();
   await page.getByRole("radio", { name: /Text/ }).click();
   await page.getByLabel("Story transcript").fill(STORIES[scen]);
+  await shot(page, "wusool-story");
   await page.getByRole("button", { name: "Read my outing" }).click();
   await expect(page.getByRole("heading", { name: "What Wusool understood" })).toBeVisible({ timeout: 180_000 });
 
   // The late message arrives on this screen.
   await expect(page.getByRole("alertdialog", { name: "New message" })).toBeVisible({ timeout: 15_000 });
+  await shot(page, "wusool-review-late-message");
   await page.getByRole("button", { name: "Got it" }).click();
   await page.getByLabel("Say or type a fix").fill(FIX[scen]);
   await page.getByRole("button", { name: "Apply fix" }).click();
@@ -100,6 +118,7 @@ async function wusoolPart(page: Page, scen: "A" | "B") {
   await expect(page.getByRole("button", { name: "Review & confirm" })).toBeEnabled({ timeout: 30_000 });
   await page.getByRole("button", { name: "Review & confirm" }).click();
   await expect(page.getByText("Every balance sums to zero")).toBeVisible({ timeout: 60_000 });
+  await shot(page, "wusool-confirm");
   await page.getByRole("button", { name: /Publish to 6 members/ }).click();
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page).toHaveURL(/tab=settle/, { timeout: 90_000 });
@@ -107,6 +126,7 @@ async function wusoolPart(page: Page, scen: "A" | "B") {
   await page.getByRole("button", { name: "Open the study panel" }).click();
   await expect(panel.getByRole("button", { name: /I’ve published/ })).toBeEnabled({ timeout: 20_000 });
   await panel.getByRole("button", { name: /I’ve published/ }).click();
+  await shot(page, "wusool-explain");
   await panel.getByLabel(/pays in total/).fill(String(KEY[scen].owes));
   await panel.getByLabel("Mainly to").selectOption({ label: KEY[scen].you });
   await panel.getByLabel(/What would you tell/).fill("Wusool shows your dishes plus a share of tax and the chai, minus half the parking.");
@@ -128,6 +148,7 @@ async function wusoolPart(page: Page, scen: "A" | "B") {
   await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: "Open the study panel" }).click();
+  await shot(page, "wusool-t6");
   await panel.getByRole("button", { name: "I’ve done both" }).click();
   await panel.getByRole("button", { name: "Continue to the questions" }).click();
 }
@@ -138,12 +159,15 @@ for (let run = 0; run < RUNS; run++)
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     await page.goto("/study?src=e2e");
+    await shot(page, "start");
     await page.getByRole("button", { name: "Sounds good" }).click();
+    await shot(page, "consent");
     await page.getByLabel("I am 18 or older.").check();
     await page.getByLabel(/happy to take part/).check();
     await page.getByRole("button", { name: "Let’s start" }).click();
 
     await expect(page.getByRole("heading", { name: "A bit about you" })).toBeVisible();
+    await shot(page, "about-you");
     for (const t of ["21–23", "Undergraduate", "Weekly or more", "Phone calculator", "WhatsApp group", "Tried it", "Sometimes"]) await page.getByText(t, { exact: true }).click();
     await answerAllScales(page);
     await page.getByRole("button", { name: "Continue" }).click();
@@ -155,16 +179,19 @@ for (let run = 0; run < RUNS; run++)
       if ((await heading.textContent())!.includes("using Wusool")) await wusoolPart(page, scen);
       else await manualPart(page, scen);
       await expect(page.getByRole("heading", { name: "How was that?" })).toBeVisible({ timeout: 30_000 });
+      await shot(page, "questions");
       await answerAllScales(page);
       await page.getByLabel(/hardest or most annoying/).fill(part ? "Second part felt easier." : "Tax was confusing.");
       await page.getByRole("button", { name: part === 0 ? "Continue to part 2" : "Continue" }).click();
     }
 
     await expect(page.getByRole("heading", { name: "Last questions" })).toBeVisible();
+    await shot(page, "final");
     await page.getByRole("radio", { name: "Wusool", exact: true }).click();
     await page.getByLabel("Why?").fill("It did the tax maths for me.");
     await page.getByRole("button", { name: "Finish" }).click();
     await expect(page.getByRole("heading", { name: /Thank you/ })).toBeVisible();
+    await shot(page, "thanks");
 
     const rows = (await (await ctx.request.get(`/api/study/export?key=${ADMIN}&format=json`)).json()).rows as Record<string, unknown>[];
     const mine = rows.slice(-2);

@@ -172,7 +172,7 @@ function About({ set }: { set: (s: StudyState) => void }) {
   return (
     <Frame step={1}>
       <h1 className="t-title">A bit about you</h1>
-      <p className="t-body-s mt-2 text-ink-2">Seven quick questions.</p>
+      <p className="t-body-s mt-2 text-ink-2">Eight quick questions.</p>
       <Choice label="Age" value={d.age as string} onChange={u("age")} options={["18–20", "21–23", "24–26", "27+"].map((v) => ({ v, l: v }))} />
       <Choice label="Are you a student?" value={d.student as string} onChange={u("student")} options={[{ v: "ug", l: "Undergraduate" }, { v: "pg", l: "Postgraduate" }, { v: "no", l: "Not a student" }]} />
       <Choice label="How often do you split costs with friends after going out?" value={d.frequency as string} onChange={u("frequency")} options={[{ v: "weekly", l: "Weekly or more" }, { v: "monthly2", l: "2–3 times a month" }, { v: "monthly", l: "About monthly" }, { v: "rarely", l: "Rarely" }]} />
@@ -431,7 +431,7 @@ function Questions({ c, set, step }: { c: StudyCondition; set: (s: StudyState) =
   const [sus, setSus] = useState<(number | undefined)[]>(Array(10).fill(undefined));
   const [ueq, setUeq] = useState<(number | undefined)[]>(Array(8).fill(undefined));
   const [open, setOpen] = useState<Record<string, string>>({ hardest: "", unsure: "" });
-  const susItems = useMemo(() => SUS(w ? "Wusool" : "Working it out by hand"), [w]);
+  const susItems = useMemo(() => SUS(w ? "Wusool" : "working it out by hand"), [w]);
   const ratingKeys = [...RATINGS_BOTH.map((r) => r.key), "seq", ...(w ? RATINGS_WUSOOL.map((r) => r.key) : [])];
   const ok = TLX.every((t) => tlx[t.key] !== undefined) && ratingKeys.every((k) => ratings[k]) && sus.every(Boolean) && (!w || ueq.every(Boolean));
   const missing = !ok;
@@ -453,7 +453,7 @@ function Questions({ c, set, step }: { c: StudyCondition; set: (s: StudyState) =
         <Likert key={r.key} name={r.key} label={r.text} left="Strongly disagree" right="Strongly agree" value={ratings[r.key]} onChange={(v) => setRatings((x) => ({ ...x, [r.key]: v }))} />
       ))}
 
-      <h2 className="t-h3 mt-6">{w ? "Wusool" : "This way of doing it"}</h2>
+      <h2 className="t-h3 mt-6">{w ? "Wusool" : "Working it out by hand"}</h2>
       {susItems.map((text, i) => (
         <Likert key={i} name={`sus${i}`} points={5} label={text} left="Strongly disagree" right="Strongly agree" value={sus[i]} onChange={(v) => setSus((x) => x.map((y, j) => (j === i ? v : y)))} />
       ))}

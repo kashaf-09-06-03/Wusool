@@ -1,7 +1,9 @@
 import "server-only";
 import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import { cookies } from "next/headers";
-import { all, db, get, newId, now, run, tx } from "./db";
+import { all, db, get, newId, now, run, tx, UPLOAD_DIR } from "./db";
 import { AppError, bad, notFound } from "./http";
 import { SESSION_COOKIE, DEVICE_COOKIE, pickColor } from "./auth";
 import { latestPlan } from "./settlement";
@@ -422,10 +424,52 @@ export async function saveFinal(input: Record<string, unknown> & { contact?: str
   return studyState();
 }
 
+/**
+ * Delete the throwaway app account a participant used in the Wusool part: its outings (story, receipts,
+ * balances, all cascaded), uploaded files and sessions. Accounts are created only for the study, so nobody
+ * else is ever a member of these outings.
+ */
+function purgeAppUser(userId: string | null) {
+  if (!userId) return 0;
+  const outings = all<{ id: string }>("SELECT id FROM outings WHERE organizer_user_id = ?", userId).map((o) => o.id);
+  const files = outings.flatMap((id) => [
+    ...all<{ file_name: string }>("SELECT file_name FROM evidence WHERE outing_id = ?", id),
+    ...all<{ file_name: string }>("SELECT file_name FROM photos WHERE outing_id = ?", id),
+  ]);
+  tx(() => {
+    for (const id of outings) run("DELETE FROM outings WHERE id = ?", id);
+    run("UPDATE members SET user_id = NULL WHERE user_id = ?", userId);
+    run("DELETE FROM users WHERE id = ?", userId);
+  });
+  for (const f of files) {
+    try {
+      fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(f.file_name)));
+    } catch {
+      /* already gone */
+    }
+  }
+  return outings.length;
+}
+
+/** Researcher clean-up: remove the app accounts and outings of everyone who withdrew. */
+export function purgeWithdrawn() {
+  ensureSchema();
+  let outings = 0;
+  let accounts = 0;
+  for (const p of all<{ id: string; user_id: string | null }>("SELECT id, user_id FROM study_participants WHERE withdrawn_at IS NOT NULL AND user_id IS NOT NULL")) {
+    outings += purgeAppUser(p.user_id);
+    run("UPDATE study_participants SET user_id = NULL WHERE id = ?", p.id);
+    accounts++;
+  }
+  return { accounts, outings };
+}
+
 export async function withdraw() {
   const p = await currentParticipant();
   if (!p) return { ok: true };
+  purgeAppUser(p.user_id);
   tx(() => {
+    run("UPDATE study_participants SET user_id = NULL WHERE id = ?", p.id);
     run("UPDATE study_participants SET withdrawn_at = ?, background = NULL, final = NULL, device = NULL WHERE id = ?", now(), p.id);
     run("UPDATE study_conditions SET first_answer = NULL, answer = NULL, explain = NULL, t6 = NULL, questions = NULL WHERE participant_id = ?", p.id);
     run("DELETE FROM study_events WHERE participant_id = ?", p.id);

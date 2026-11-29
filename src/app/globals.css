@@ -258,7 +258,11 @@ html[data-enter="tab-left"] main > :not(nav) { animation: vt-tab-in-left 420ms v
 /* Low-confidence transcript words: pink wavy underline (shape + colour, WCAG 1.4.1) */
 .unsure-word { color: var(--color-pink-text); text-decoration: underline wavy var(--color-pink); text-underline-offset: 4px; cursor: pointer; }
 
-/* Study: NASA-TLX scales start without a thumb so no default position anchors the answer. */
-input.tlx { accent-color: var(--color-ink); }
+/* Study: NASA-TLX scales. A plain track with no fill, and no thumb until the person answers, so no default anchors the rating. */
+input.tlx { -webkit-appearance: none; appearance: none; height: 28px; background: transparent; }
+input.tlx::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: var(--color-line); }
+input.tlx::-moz-range-track { height: 6px; border-radius: 999px; background: var(--color-line); }
+input.tlx::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; background: var(--color-ink); border: 3px solid white; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+input.tlx::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--color-ink); border: 3px solid white; }
 input.tlx.untouched::-webkit-slider-thumb { opacity: 0; }
 input.tlx.untouched::-moz-range-thumb { opacity: 0; }
