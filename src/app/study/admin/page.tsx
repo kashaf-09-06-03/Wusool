@@ -55,7 +55,7 @@ export default async function StudyAdmin({ searchParams }: { searchParams: Promi
       </form>
       <form method="post" action={`/api/study/withdraw?key=${k}`} className="mt-4 flex flex-wrap items-center gap-2">
         <label htmlFor="wd-code">Withdraw a participant by code:</label>
-        <input id="wd-code" name="code" placeholder="P002" required pattern="[Pp][0-9]{3,}" className="h-9 w-28 rounded-lg border px-2" />
+        <input id="wd-code" name="code" placeholder="P002" required pattern="[Pp][0-9]{3,}" className="h-9 w-28 rounded-lg border px-2 outline-none transition-shadow focus:border-blue focus:shadow-[0_0_0_4px_rgba(31,59,255,0.12)]" />
         <button type="submit" className="rounded-full border border-ink px-4 py-1.5">Withdraw &amp; delete</button>
         <span className="text-ink-2">Deletes their answers, logs, contact and test outing.</span>
       </form>

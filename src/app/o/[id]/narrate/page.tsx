@@ -364,7 +364,7 @@ export default function Narrate({ params }: { params: Promise<{ id: string }> })
               autoFocus={editing}
               rows={6}
               placeholder={`e.g. ${names ? names.split(", ")[0] : "Ayesha"} paid for dinner. We took an inDrive back, it cost 900, split it equally. I had the biryani.`}
-              className="t-body w-full resize-none rounded-[22px] bg-paper p-4 shadow-[inset_0_0_0_1.5px_rgba(17,17,20,0.14)] outline-none transition-shadow focus:shadow-[inset_0_0_0_2px_var(--color-blue)]"
+              className="t-body w-full resize-none rounded-[22px] bg-paper p-4 shadow-[inset_0_0_0_1.5px_rgba(17,17,20,0.14)] outline-none transition-shadow focus:shadow-[inset_0_0_0_1.5px_var(--color-blue),0_0_0_4px_rgba(31,59,255,0.12)]"
             />
           ) : (
             <div role="textbox" tabIndex={0} aria-label="Story transcript (tap to edit)" onClick={() => setEditing(true)} onKeyDown={(e) => e.key === "Enter" && setEditing(true)} className="t-body min-h-[150px] cursor-text rounded-[22px] bg-paper p-4 shadow-[inset_0_0_0_1.5px_rgba(17,17,20,0.14)]">

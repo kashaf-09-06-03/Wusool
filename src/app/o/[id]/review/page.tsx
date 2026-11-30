@@ -378,7 +378,7 @@ function CorrectionBar({ outingId, onApplied }: { outingId: string; onApplied: (
   };
   return (
     <div>
-      <div className="flex h-14 items-center gap-2 rounded-full border-[1.5px] border-ink bg-paper pl-5 pr-1.5 shadow-[var(--elev-1)]">
+      <div className="flex h-14 items-center gap-2 rounded-full border-[1.5px] border-ink bg-paper pl-5 pr-1.5 shadow-[var(--elev-1)] transition-shadow focus-within:border-blue focus-within:shadow-[0_0_0_4px_rgba(31,59,255,0.12)]">
         <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder="Type or say a fix" aria-label="Say or type a fix" className="t-ui min-w-0 flex-1 bg-transparent text-[16px] outline-none" />
         {text.trim() ? (
           <IconButton label="Apply fix" surface="plain" onClick={() => send()} disabled={busy}>

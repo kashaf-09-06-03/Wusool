@@ -270,7 +270,7 @@ export function BalanceSheet({ id, onClose, onChanged, autoMaaf }: { id: string 
                   ))}
                 </div>
                 <div className="mt-3 flex gap-2">
-                  <input value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Reply…" aria-label="Reply in thread" className="t-ui h-11 min-w-0 flex-1 rounded-full border-[1.5px] border-line-strong bg-paper px-4 outline-none focus:border-blue" />
+                  <input value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Reply…" aria-label="Reply in thread" className="t-ui h-11 min-w-0 flex-1 rounded-full border-[1.5px] border-line-strong bg-paper px-4 outline-none transition-shadow focus:border-blue focus:shadow-[0_0_0_4px_rgba(31,59,255,0.12)]" />
                   <Button size="M" variant="ink" aria-label="Send" disabled={!msg.trim()} onClick={() => act({ type: "message", text: msg }, "Sent")} icon={<Send size={16} />} />
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">

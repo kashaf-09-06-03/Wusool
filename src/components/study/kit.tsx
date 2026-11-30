@@ -396,7 +396,7 @@ export function TextArea({
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-2 w-full rounded-[14px] border-[1.5px] border-line-strong bg-paper p-3 text-[16px] outline-none focus:border-blue"
+        className="mt-2 w-full rounded-[14px] border-[1.5px] border-line-strong bg-paper p-3 text-[16px] outline-none transition-shadow focus:border-blue focus:shadow-[0_0_0_4px_rgba(31,59,255,0.12)]"
       />
     </div>
   );

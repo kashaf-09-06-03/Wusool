@@ -168,7 +168,7 @@ function ManualExpense({ data }: { data: OutingData }) {
                   <div key={mId} className="flex items-center gap-3">
                     <Avatar initials={m.initials} color={m.color} size={32} />
                     <span className="t-label min-w-0 flex-1">{first(m.name)}</span>
-                    <input aria-label={`${first(m.name)} ${mode}`} inputMode="decimal" value={values[mId] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [mId]: e.target.value }))} placeholder={mode === "exact" ? "PKR" : mode === "percent" ? "%" : "1"} className="t-amount-m h-11 w-28 rounded-[12px] border-[1.5px] border-line-strong px-3 text-right outline-none focus:border-blue" />
+                    <input aria-label={`${first(m.name)} ${mode}`} inputMode="decimal" value={values[mId] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [mId]: e.target.value }))} placeholder={mode === "exact" ? "PKR" : mode === "percent" ? "%" : "1"} className="t-amount-m h-11 w-28 rounded-[12px] border-[1.5px] border-line-strong px-3 text-right outline-none transition-shadow focus:border-blue focus:shadow-[0_0_0_4px_rgba(31,59,255,0.12)]" />
                   </div>
                 );
               })}
@@ -335,9 +335,9 @@ function ExpenseEditor({ data, exp, onSaved }: { data: OutingData; exp: ExpenseD
             {items.map((it) => (
               <motion.div key={it.id} layout className={clsx("rounded-[16px] border p-3", it.confidence === "low" ? "border-[1.5px] border-ink bg-lime-tint" : it.shares.length ? "border-line" : "border-[1.5px] border-pink-text")}>
                 <div className="flex items-center gap-2">
-                  <input aria-label="Item name" value={it.name} onChange={(e) => setItems((xs) => xs.map((x) => (x.id === it.id ? { ...x, name: e.target.value } : x)))} className="t-label min-w-0 flex-1 bg-transparent outline-none" />
+                  <input aria-label="Item name" value={it.name} onChange={(e) => setItems((xs) => xs.map((x) => (x.id === it.id ? { ...x, name: e.target.value } : x)))} className="t-label min-w-0 flex-1 bg-transparent py-0.5 outline-none transition-shadow rounded-none focus:shadow-[inset_0_-2px_0_var(--color-blue)]" />
                   <span className="t-caption text-ink-2">PKR</span>
-                  <input aria-label="Item amount" inputMode="decimal" value={it.amount} onChange={(e) => setItems((xs) => xs.map((x) => (x.id === it.id ? { ...x, amount: e.target.value, confidence: "high" } : x)))} className="t-amount-m w-20 rounded-[10px] border border-line-strong bg-paper px-2 py-1 text-right outline-none focus:border-blue" />
+                  <input aria-label="Item amount" inputMode="decimal" value={it.amount} onChange={(e) => setItems((xs) => xs.map((x) => (x.id === it.id ? { ...x, amount: e.target.value, confidence: "high" } : x)))} className="t-amount-m w-20 rounded-[10px] border border-line-strong bg-paper px-2 py-1 text-right outline-none transition-shadow focus:border-blue focus:shadow-[0_0_0_4px_rgba(31,59,255,0.12)]" />
                   <button aria-label="Remove item" onClick={() => setItems((xs) => xs.filter((x) => x.id !== it.id))} className="p-1 text-ink-2">
                     <Trash size={15} />
                   </button>
@@ -375,15 +375,15 @@ function ExpenseEditor({ data, exp, onSaved }: { data: OutingData; exp: ExpenseD
           <div className="flex flex-col gap-2">
             {charges.map((c) => (
               <div key={c.id} className="flex items-center gap-2 rounded-[14px] border border-line p-2.5">
-                <select aria-label="Charge type" value={c.kind} onChange={(e) => setCharges((xs) => xs.map((x) => (x.id === c.id ? { ...x, kind: e.target.value as DraftCharge["kind"] } : x)))} className="t-chip h-9 rounded-full bg-paper-warm px-2">
+                <select aria-label="Charge type" value={c.kind} onChange={(e) => setCharges((xs) => xs.map((x) => (x.id === c.id ? { ...x, kind: e.target.value as DraftCharge["kind"] } : x)))} className="t-chip h-9 rounded-full bg-paper-warm px-2 outline-none transition-shadow focus:shadow-[inset_0_0_0_1.5px_var(--color-blue),0_0_0_4px_rgba(31,59,255,0.12)]">
                   {["tax", "service", "fee", "tip", "discount", "other"].map((k) => (
                     <option key={k} value={k}>
                       {k}
                     </option>
                   ))}
                 </select>
-                <input aria-label="Charge label" value={c.label} onChange={(e) => setCharges((xs) => xs.map((x) => (x.id === c.id ? { ...x, label: e.target.value } : x)))} className="t-ui min-w-0 flex-1 bg-transparent text-[14px] outline-none" />
-                <input aria-label="Charge amount" inputMode="decimal" value={c.amount} onChange={(e) => setCharges((xs) => xs.map((x) => (x.id === c.id ? { ...x, amount: e.target.value } : x)))} className="t-amount-m w-20 rounded-[10px] border border-line-strong px-2 py-1 text-right outline-none" />
+                <input aria-label="Charge label" value={c.label} onChange={(e) => setCharges((xs) => xs.map((x) => (x.id === c.id ? { ...x, label: e.target.value } : x)))} className="t-ui min-w-0 flex-1 bg-transparent py-0.5 text-[14px] outline-none transition-shadow rounded-none focus:shadow-[inset_0_-2px_0_var(--color-blue)]" />
+                <input aria-label="Charge amount" inputMode="decimal" value={c.amount} onChange={(e) => setCharges((xs) => xs.map((x) => (x.id === c.id ? { ...x, amount: e.target.value } : x)))} className="t-amount-m w-20 rounded-[10px] border border-line-strong px-2 py-1 text-right outline-none transition-shadow focus:border-blue focus:shadow-[0_0_0_4px_rgba(31,59,255,0.12)]" />
                 <button aria-label="Remove charge" onClick={() => setCharges((xs) => xs.filter((x) => x.id !== c.id))} className="p-1 text-ink-2">
                   <Trash size={15} />
                 </button>
