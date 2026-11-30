@@ -342,6 +342,8 @@ function CorrectionBar({ outingId, onApplied }: { outingId: string; onApplied: (
   const [result, setResult] = useState<{ changes: string[]; unparsed: string[] } | null>(null);
   const [listening, setListening] = useState(false);
   const recRef = useRef<{ stop: () => void } | null>(null);
+  const [transcribing, setTranscribing] = useState(false);
+  const serverStt = useRef(true);
   const send = async (t = text) => {
     if (!t.trim()) return;
     setBusy(true);
@@ -359,7 +361,8 @@ function CorrectionBar({ outingId, onApplied }: { outingId: string; onApplied: (
       setBusy(false);
     }
   };
-  const listen = () => {
+  // Fallback: the browser's own live recognition (Chrome only; not available inside the Android app).
+  const listenWithBrowser = () => {
     const w = window as unknown as { SpeechRecognition?: new () => never; webkitSpeechRecognition?: new () => never };
     const Ctor = (w.SpeechRecognition ?? w.webkitSpeechRecognition) as unknown as (new () => { lang: string; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onend: () => void; start: () => void; stop: () => void }) | undefined;
     if (!Ctor) return toast("Speech isn’t supported in this browser. Type the fix instead.", "info");
@@ -376,17 +379,67 @@ function CorrectionBar({ outingId, onApplied }: { outingId: string; onApplied: (
     setListening(true);
     rec.start();
   };
+
+  // Record the fix and send it to the server's transcription (Gemini/OpenAI, with the outing's names as hints),
+  // the same path as the story screen. Works anywhere MediaRecorder does, including the Android app.
+  const listen = async () => {
+    if (listening) return recRef.current?.stop();
+    if (transcribing) return;
+    if (!serverStt.current || !("MediaRecorder" in window) || !navigator.mediaDevices?.getUserMedia) return listenWithBrowser();
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    } catch {
+      return toast("Microphone access is blocked. Type the fix instead.", "info");
+    }
+    const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find((m) => MediaRecorder.isTypeSupported(m)) ?? "";
+    const rec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 64000 } : undefined);
+    const chunks: Blob[] = [];
+    rec.ondataavailable = (e) => {
+      if (e.data.size) chunks.push(e.data);
+    };
+    rec.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop());
+      setListening(false);
+      const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+      if (!blob.size) return;
+      setTranscribing(true);
+      try {
+        const form = new FormData();
+        form.append("audio", blob, "fix.webm");
+        const res = await fetch(`/api/outings/${outingId}/transcribe`, { method: "POST", body: form });
+        const json = await res.json().catch(() => null);
+        if (res.status === 501) {
+          // No transcription key on the server: use the browser's recognition from now on, if it has one.
+          serverStt.current = false;
+          return toast("Tap the mic and say it again.", "info");
+        }
+        if (!res.ok) throw new ApiError(res.status, json?.error?.code ?? "", json?.error?.message ?? "Transcription failed. Type the fix instead.");
+        const t = String(json?.text ?? "").trim();
+        if (!t) return toast("Didn’t catch anything. Try again or type it.", "info");
+        setText(t);
+        send(t);
+      } catch (e) {
+        toast(e instanceof ApiError ? e.message : "Transcription failed. Type the fix instead.", "error");
+      } finally {
+        setTranscribing(false);
+      }
+    };
+    recRef.current = { stop: () => rec.state === "recording" && rec.stop() };
+    setListening(true);
+    rec.start();
+  };
   return (
     <div>
       <div className="flex h-14 items-center gap-2 rounded-full border-[1.5px] border-ink bg-paper pl-5 pr-1.5 shadow-[var(--elev-1)] transition-shadow focus-within:border-blue focus-within:shadow-[0_0_0_4px_rgba(31,59,255,0.12)]">
-        <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder="Type or say a fix" aria-label="Say or type a fix" className="t-ui min-w-0 flex-1 bg-transparent text-[16px] outline-none" />
+        <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder={listening ? "Listening… tap the mic when you’re done" : transcribing ? "Writing it down…" : "Type or say a fix"} aria-label="Say or type a fix" className="t-ui min-w-0 flex-1 bg-transparent text-[16px] outline-none" />
         {text.trim() ? (
           <IconButton label="Apply fix" surface="plain" onClick={() => send()} disabled={busy}>
             {busy ? <Sparkles size={18} className="animate-pulse" /> : <Send size={18} />}
           </IconButton>
         ) : (
-          <IconButton label={listening ? "Stop listening" : "Speak a fix"} surface="plain" onClick={listen}>
-            <Mic size={19} className={listening ? "text-pink" : ""} />
+          <IconButton label={listening ? "Stop listening" : "Speak a fix"} surface="plain" onClick={listen} disabled={transcribing}>
+            {transcribing ? <Sparkles size={18} className="animate-pulse" /> : <Mic size={19} className={listening ? "text-pink" : ""} />}
           </IconButton>
         )}
       </div>
